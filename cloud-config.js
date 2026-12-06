@@ -1,0 +1,1 @@
+window.SEPSIGHT_CLOUD={"url": "https://bnebnohwdcrrrizgezhy.supabase.co", "anonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJuZWJub2h3ZGNycnJpemdlemh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NTE1NzYsImV4cCI6MjExMjEyNzU3Nn0.vMm8KMJgvUsT95osZ-6avGu9pNbWGfNiYcTJT5rquT4"};
