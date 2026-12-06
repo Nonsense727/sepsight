@@ -1,0 +1,23 @@
+# secrets and local state
+.env
+app/.env
+*.db
+*.db-journal
+.claude/
+# environments / caches
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# data: PhysioNet / eICU are downloaded with scripts/download_physionet2019.sh (licenses: CC BY 4.0 / ODbL)
+data/
+# large generated results (predictions); final LightGBM model files are kept
+results/**/*.parquet
+results/**/*.log
+results/*.log
+results/rag_eval.csv
+# generated static site (built by app/make_cloud_site.py)
+deploy/
+# real hospital chart photos shared by doctors: never commit
+viber_image_*.png
+*.pdf

@@ -1,0 +1,350 @@
+{
+  "all_hours": {
+    "models": {
+      "final": {
+        "models": "cap48_t103+cap48_t102+xgb_cap48",
+        "AUROC": 0.805,
+        "AUPRC": 0.082,
+        "AUPRC_x_prev": 5.82,
+        "utility": 0.2886,
+        "budget_policy": {
+          "hourly_recall_pct": 28.7,
+          "FP_hours_per_patient_day": 0.87,
+          "early_warning_h_median": 30.5,
+          "enc_sens_pct": 28.0,
+          "median_lead_h": 5.0,
+          "episode_PPV_pct": 7.5,
+          "false_eps_per_bed_day": 0.153,
+          "lenient_sens_pct": 40.4,
+          "nonseptic_alerted_pct": 9.2
+        }
+      },
+      "SIRS": {
+        "models": "base_SIRS",
+        "AUROC": 0.6563,
+        "AUPRC": 0.027,
+        "AUPRC_x_prev": 1.91,
+        "utility": -0.0203,
+        "budget_policy": {
+          "hourly_recall_pct": 3.6,
+          "FP_hours_per_patient_day": 0.12,
+          "early_warning_h_median": 7.0,
+          "enc_sens_pct": 9.0,
+          "median_lead_h": 3.0,
+          "episode_PPV_pct": 7.5,
+          "false_eps_per_bed_day": 0.049,
+          "lenient_sens_pct": 9.7,
+          "nonseptic_alerted_pct": 3.9
+        }
+      },
+      "LogReg": {
+        "models": "base_LR",
+        "AUROC": 0.7225,
+        "AUPRC": 0.0497,
+        "AUPRC_x_prev": 3.52,
+        "utility": 0.1974,
+        "budget_policy": {
+          "hourly_recall_pct": 28.5,
+          "FP_hours_per_patient_day": 1.31,
+          "early_warning_h_median": 33.0,
+          "enc_sens_pct": 24.1,
+          "median_lead_h": 6.0,
+          "episode_PPV_pct": 5.1,
+          "false_eps_per_bed_day": 0.218,
+          "lenient_sens_pct": 38.8,
+          "nonseptic_alerted_pct": 13.0
+        }
+      },
+      "Old_ICULOS_model": {
+        "models": "v1_t5+v1_t16",
+        "AUROC": 0.7948,
+        "AUPRC": 0.0849,
+        "AUPRC_x_prev": 6.02,
+        "utility": 0.2921,
+        "budget_policy": {
+          "hourly_recall_pct": 35.5,
+          "FP_hours_per_patient_day": 1.24,
+          "early_warning_h_median": 35.0,
+          "enc_sens_pct": 23.2,
+          "median_lead_h": 6.0,
+          "episode_PPV_pct": 6.2,
+          "false_eps_per_bed_day": 0.155,
+          "lenient_sens_pct": 43.9,
+          "nonseptic_alerted_pct": 9.5
+        }
+      },
+      "LGBM_only": {
+        "models": "cap48_t103+cap48_t102",
+        "AUROC": 0.804,
+        "AUPRC": 0.08,
+        "AUPRC_x_prev": 5.68,
+        "utility": 0.2895,
+        "budget_policy": {
+          "hourly_recall_pct": 27.1,
+          "FP_hours_per_patient_day": 0.79,
+          "early_warning_h_median": 31.0,
+          "enc_sens_pct": 27.6,
+          "median_lead_h": 5.0,
+          "episode_PPV_pct": 7.9,
+          "false_eps_per_bed_day": 0.153,
+          "lenient_sens_pct": 39.3,
+          "nonseptic_alerted_pct": 8.7
+        }
+      },
+      "GRU": {
+        "models": "gru",
+        "AUROC": 0.7714,
+        "AUPRC": 0.0699,
+        "AUPRC_x_prev": 4.96,
+        "utility": 0.2371,
+        "budget_policy": {
+          "hourly_recall_pct": 38.8,
+          "FP_hours_per_patient_day": 1.91,
+          "early_warning_h_median": 31.0,
+          "enc_sens_pct": 20.2,
+          "median_lead_h": 5.0,
+          "episode_PPV_pct": 4.4,
+          "false_eps_per_bed_day": 0.179,
+          "lenient_sens_pct": 47.6,
+          "nonseptic_alerted_pct": 16.5
+        }
+      }
+    },
+    "bootstrap_95CI": {
+      "final": {
+        "AUROC": [
+          0.79,
+          0.8215
+        ],
+        "AUPRC": [
+          0.07,
+          0.0958
+        ]
+      },
+      "SIRS": {
+        "dAUROC": [
+          0.1295,
+          0.1681
+        ],
+        "dAUPRC": [
+          0.0431,
+          0.0686
+        ]
+      },
+      "LogReg": {
+        "dAUROC": [
+          0.0669,
+          0.0993
+        ],
+        "dAUPRC": [
+          0.0212,
+          0.0441
+        ]
+      },
+      "Old_ICULOS_model": {
+        "dAUROC": [
+          0.0048,
+          0.0151
+        ],
+        "dAUPRC": [
+          -0.0103,
+          0.0046
+        ]
+      },
+      "LGBM_only": {
+        "dAUROC": [
+          0.0,
+          0.0024
+        ],
+        "dAUPRC": [
+          0.0007,
+          0.0035
+        ]
+      },
+      "GRU": {
+        "dAUROC": [
+          0.0198,
+          0.0452
+        ],
+        "dAUPRC": [
+          0.0013,
+          0.0243
+        ]
+      }
+    }
+  },
+  "clean_hours_ICULOS_le60": {
+    "models": {
+      "final": {
+        "models": "cap48_t103+cap48_t102+xgb_cap48",
+        "AUROC": 0.7582,
+        "AUPRC": 0.0356,
+        "AUPRC_x_prev": 3.51,
+        "utility": 0.0865,
+        "budget_policy": {
+          "hourly_recall_pct": 10.5,
+          "FP_hours_per_patient_day": 0.45,
+          "early_warning_h_median": 8.0,
+          "enc_sens_pct": 14.9,
+          "median_lead_h": 4.0,
+          "episode_PPV_pct": 4.9,
+          "false_eps_per_bed_day": 0.129,
+          "lenient_sens_pct": 17.9,
+          "nonseptic_alerted_pct": 10.9
+        }
+      },
+      "SIRS": {
+        "models": "base_SIRS",
+        "AUROC": 0.6437,
+        "AUPRC": 0.019,
+        "AUPRC_x_prev": 1.87,
+        "utility": 0.0227,
+        "budget_policy": {
+          "hourly_recall_pct": 3.6,
+          "FP_hours_per_patient_day": 0.12,
+          "early_warning_h_median": 9.0,
+          "enc_sens_pct": 6.2,
+          "median_lead_h": 3.0,
+          "episode_PPV_pct": 5.7,
+          "false_eps_per_bed_day": 0.045,
+          "lenient_sens_pct": 6.9,
+          "nonseptic_alerted_pct": 3.8
+        }
+      },
+      "LogReg": {
+        "models": "base_LR",
+        "AUROC": 0.6478,
+        "AUPRC": 0.0214,
+        "AUPRC_x_prev": 2.11,
+        "utility": 0.0019,
+        "budget_policy": {
+          "hourly_recall_pct": 11.8,
+          "FP_hours_per_patient_day": 0.76,
+          "early_warning_h_median": 8.0,
+          "enc_sens_pct": 15.9,
+          "median_lead_h": 5.0,
+          "episode_PPV_pct": 3.3,
+          "false_eps_per_bed_day": 0.223,
+          "lenient_sens_pct": 17.0,
+          "nonseptic_alerted_pct": 15.3
+        }
+      },
+      "Old_ICULOS_model": {
+        "models": "v1_t5+v1_t16",
+        "AUROC": 0.742,
+        "AUPRC": 0.0358,
+        "AUPRC_x_prev": 3.53,
+        "utility": 0.0873,
+        "budget_policy": {
+          "hourly_recall_pct": 9.7,
+          "FP_hours_per_patient_day": 0.38,
+          "early_warning_h_median": 8.0,
+          "enc_sens_pct": 15.6,
+          "median_lead_h": 5.0,
+          "episode_PPV_pct": 5.2,
+          "false_eps_per_bed_day": 0.125,
+          "lenient_sens_pct": 17.5,
+          "nonseptic_alerted_pct": 9.8
+        }
+      },
+      "LGBM_only": {
+        "models": "cap48_t103+cap48_t102",
+        "AUROC": 0.7571,
+        "AUPRC": 0.0351,
+        "AUPRC_x_prev": 3.46,
+        "utility": 0.0866,
+        "budget_policy": {
+          "hourly_recall_pct": 9.7,
+          "FP_hours_per_patient_day": 0.39,
+          "early_warning_h_median": 7.0,
+          "enc_sens_pct": 14.3,
+          "median_lead_h": 4.0,
+          "episode_PPV_pct": 5.2,
+          "false_eps_per_bed_day": 0.118,
+          "lenient_sens_pct": 17.2,
+          "nonseptic_alerted_pct": 9.9
+        }
+      },
+      "GRU": {
+        "models": "gru",
+        "AUROC": 0.715,
+        "AUPRC": 0.025,
+        "AUPRC_x_prev": 2.47,
+        "utility": 0.0039,
+        "budget_policy": {
+          "hourly_recall_pct": 14.4,
+          "FP_hours_per_patient_day": 0.94,
+          "early_warning_h_median": 8.0,
+          "enc_sens_pct": 17.2,
+          "median_lead_h": 5.0,
+          "episode_PPV_pct": 4.1,
+          "false_eps_per_bed_day": 0.172,
+          "lenient_sens_pct": 21.2,
+          "nonseptic_alerted_pct": 16.0
+        }
+      }
+    },
+    "bootstrap_95CI": {
+      "final": {
+        "AUROC": [
+          0.739,
+          0.7807
+        ],
+        "AUPRC": [
+          0.0291,
+          0.0444
+        ]
+      },
+      "SIRS": {
+        "dAUROC": [
+          0.0928,
+          0.1373
+        ],
+        "dAUPRC": [
+          0.0103,
+          0.0235
+        ]
+      },
+      "LogReg": {
+        "dAUROC": [
+          0.0865,
+          0.1337
+        ],
+        "dAUPRC": [
+          0.0087,
+          0.0204
+        ]
+      },
+      "Old_ICULOS_model": {
+        "dAUROC": [
+          0.0093,
+          0.0229
+        ],
+        "dAUPRC": [
+          -0.0044,
+          0.0034
+        ]
+      },
+      "LGBM_only": {
+        "dAUROC": [
+          -0.0004,
+          0.0029
+        ],
+        "dAUPRC": [
+          -0.0002,
+          0.0014
+        ]
+      },
+      "GRU": {
+        "dAUROC": [
+          0.023,
+          0.0612
+        ],
+        "dAUPRC": [
+          0.0052,
+          0.017
+        ]
+      }
+    }
+  }
+}

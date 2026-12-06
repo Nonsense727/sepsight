@@ -1,0 +1,11 @@
+{
+ "num_leaves": 199,
+ "min_data_in_leaf": 421,
+ "feature_fraction": 0.299728811772602,
+ "bagging_fraction": 0.5424448745384569,
+ "lambda_l1": 0.10817971723119969,
+ "lambda_l2": 4.987395616016519,
+ "max_depth": 8,
+ "scale_pos_weight": 1.6223963668559112,
+ "num_threads": 2
+}

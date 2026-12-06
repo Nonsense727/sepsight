@@ -1,0 +1,70 @@
+{
+  "rows_total": 1552210,
+  "patients": {
+    "all": {
+      "n": 40336,
+      "septic": 2932,
+      "septic_pct": 7.27,
+      "positive_rows_pct": 1.8,
+      "los_hours": {
+        "p5": 14.0,
+        "p25": 24.0,
+        "median": 38.0,
+        "p75": 47.0,
+        "p95": 58.0
+      }
+    },
+    "A": {
+      "n": 20336,
+      "septic": 1790,
+      "septic_pct": 8.8,
+      "positive_rows_pct": 2.17,
+      "los_hours": {
+        "p5": 15.0,
+        "p25": 25.0,
+        "median": 39.0,
+        "p75": 47.0,
+        "p95": 58.0
+      }
+    },
+    "B": {
+      "n": 20000,
+      "septic": 1142,
+      "septic_pct": 5.71,
+      "positive_rows_pct": 1.41,
+      "los_hours": {
+        "p5": 14.0,
+        "p25": 23.0,
+        "median": 38.0,
+        "p75": 47.0,
+        "p95": 58.0
+      }
+    }
+  },
+  "septic_first_label_hour": {
+    "p5": 0.0,
+    "p25": 5.75,
+    "median": 28.0,
+    "p75": 71.0,
+    "p95": 182.0
+  },
+  "septic_label_from_hour0": 426,
+  "septic_label_within_first_6h": 733,
+  "missing_overall_pct": {
+    "vitals": 32.39,
+    "vitals_no_EtCO2": 23.26,
+    "labs": 94.82
+  },
+  "hypotension_proxy": {
+    "definition": "observed MAP < 65 for >= 2 consecutive hours (raw, no fill)",
+    "patients_with_episode": 13119,
+    "pct": 32.52,
+    "first_episode_at_or_after_hour6": 8168,
+    "first_episode_at_or_after_hour6_pct": 20.25,
+    "overlap_with_septic_patients": 1271,
+    "by_set_pct": {
+      "A": 44.82,
+      "B": 20.02
+    }
+  }
+}

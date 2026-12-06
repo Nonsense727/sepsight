@@ -1,0 +1,87 @@
+{
+  "stays": 2520,
+  "unique_patients": 1841,
+  "hospitals": 186,
+  "unit_types": {
+    "Med-Surg ICU": 1898,
+    "MICU": 142,
+    "Cardiac ICU": 133,
+    "SICU": 83,
+    "CCU-CTICU": 82,
+    "Neuro ICU": 65,
+    "CSICU": 65,
+    "CTICU": 52
+  },
+  "unit_los_hours": {
+    "p25": 19.0,
+    "median": 35.3,
+    "p75": 66.6
+  },
+  "vitalPeriodic": {
+    "rows": 1634960,
+    "stays_with_data": 2375,
+    "interval_minutes": {
+      "p25": 5.0,
+      "median": 5.0,
+      "p75": 5.0
+    },
+    "missing_pct": {
+      "heartrate": 0.4,
+      "sao2": 11.8,
+      "respiration": 15.5,
+      "temperature": 93.1,
+      "systemicsystolic": 86.1,
+      "systemicmean": 86.0,
+      "systemicdiastolic": 86.1
+    }
+  },
+  "vitalAperiodic_rows": 274088,
+  "hourly": {
+    "rows": 144845,
+    "stays": 2455,
+    "missing_pct": {
+      "HR": 3.1,
+      "O2Sat": 9.5,
+      "Temp": 72.8,
+      "SBP": 11.4,
+      "MAP": 12.2,
+      "DBP": 11.6,
+      "Resp": 11.9
+    }
+  },
+  "sepsis_labels": {
+    "note": "eICU has no Sepsis-3 label; these are diagnosis-text and treatment proxies",
+    "stays_with_sepsis_dx_or_admission_dx": 384,
+    "pct": 15.24,
+    "stays_with_septic_shock_dx": 78,
+    "stays_with_vasopressor": 245,
+    "sepsis_and_vasopressor": 82,
+    "first_sepsis_dx_offset_hours": {
+      "p25": 0.6,
+      "median": 1.3,
+      "p75": 3.4
+    },
+    "first_vasopressor_offset_hours": {
+      "p25": 0.3,
+      "median": 2.9,
+      "p75": 9.3
+    }
+  },
+  "hypotension_proxy": {
+    "definition": "hourly median MAP < 65 for >= 2 consecutive hours (same rule as PhysioNet EDA)",
+    "stays_with_episode": 868,
+    "pct": 35.36,
+    "first_episode_at_or_after_hour6": 430,
+    "first_episode_at_or_after_hour6_pct": 17.52,
+    "overlap_with_vasopressor_stays": 184
+  },
+  "vitals_median": {
+    "HR": 84.0,
+    "O2Sat": 97.0,
+    "Temp": 36.9,
+    "SBP": 121.0,
+    "MAP": 80.5,
+    "DBP": 64.0,
+    "Resp": 19.0
+  }
+}

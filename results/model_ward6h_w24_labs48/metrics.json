@@ -1,0 +1,76 @@
+{
+  "features": 99,
+  "cv_A": {
+    "AUROC": 0.7812,
+    "AUPRC": 0.0977,
+    "best_iterations": [
+      56,
+      72,
+      66,
+      90,
+      58
+    ]
+  },
+  "models": [
+    {
+      "model": "LightGBM_v0 (vitals only)",
+      "threshold": 0.4705,
+      "A_utility_at_threshold": 0.3662,
+      "B_AUROC": 0.7269,
+      "B_AUPRC": 0.0543,
+      "B_utility": 0.1833,
+      "B_patient_level": {
+        "septic_patients": 1142,
+        "septic_detected_pct": 72.7,
+        "septic_detected_before_onset_pct": 71.0,
+        "septic_alert_within_12h_before_onset_pct": 59.8,
+        "median_lead_hours_when_detected_before_onset": 35.0,
+        "late_onset_patients(first label >= hour 6)": 815,
+        "late_onset_detected_before_onset_pct": 80.0,
+        "nonseptic_patients": 18858,
+        "nonseptic_with_any_alert_pct": 43.8,
+        "false_alerts_per_patient_day": 2.85
+      }
+    },
+    {
+      "model": "qSOFA_partial(resp+sbp)",
+      "threshold": 1.0,
+      "A_utility_at_threshold": 0.0248,
+      "B_AUROC": 0.5603,
+      "B_AUPRC": 0.0174,
+      "B_utility": -0.1597,
+      "B_patient_level": {
+        "septic_patients": 1142,
+        "septic_detected_pct": 70.4,
+        "septic_detected_before_onset_pct": 67.9,
+        "septic_alert_within_12h_before_onset_pct": 55.9,
+        "median_lead_hours_when_detected_before_onset": 32.0,
+        "late_onset_patients(first label >= hour 6)": 815,
+        "late_onset_detected_before_onset_pct": 79.4,
+        "nonseptic_patients": 18858,
+        "nonseptic_with_any_alert_pct": 62.2,
+        "false_alerts_per_patient_day": 6.26
+      }
+    },
+    {
+      "model": "NEWS2_partial(no AVPU/O2)",
+      "threshold": 4.0,
+      "A_utility_at_threshold": 0.0626,
+      "B_AUROC": 0.6067,
+      "B_AUPRC": 0.0245,
+      "B_utility": -0.0099,
+      "B_patient_level": {
+        "septic_patients": 1142,
+        "septic_detected_pct": 62.1,
+        "septic_detected_before_onset_pct": 60.2,
+        "septic_alert_within_12h_before_onset_pct": 48.9,
+        "median_lead_hours_when_detected_before_onset": 27.0,
+        "late_onset_patients(first label >= hour 6)": 815,
+        "late_onset_detected_before_onset_pct": 73.1,
+        "nonseptic_patients": 18858,
+        "nonseptic_with_any_alert_pct": 42.0,
+        "false_alerts_per_patient_day": 3.74
+      }
+    }
+  ]
+}

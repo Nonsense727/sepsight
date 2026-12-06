@@ -1,0 +1,13 @@
+model,policy,N_consecutive_h,threshold,B_sens_12h_window_pct,B_median_lead_h_in_window,B_nonseptic_alerted_pct,B_patient_PPV_pct,B_utility,B_notifications_per_patient_day(R=12h),B_alert_hours_per_patient_day(no R)
+model_ward6h_w24_labs48,utility-optimal,1,0.474,59.5,12.0,43.3,9.2,0.1841,0.349,3.64
+model_ward6h_w24_labs48,nonseptic<= 30%,1,0.5472,51.1,12.0,30.6,10.9,0.2164,0.241,2.6
+model_ward6h_w24_labs48,nonseptic<= 20%,1,0.6013,44.6,12.0,19.7,13.9,0.2281,0.157,1.98
+model_ward6h_w24_labs48,nonseptic<= 10%,1,0.6842,35.6,12.0,7.9,23.6,0.2238,0.071,1.39
+model_ward6h_w24_labs48,utility-optimal,2,0.4645,56.7,12.0,41.8,9.3,0.1901,0.33,3.38
+model_ward6h_w24_labs48,nonseptic<= 30%,2,0.5248,49.6,12.0,32.0,10.7,0.2118,0.249,2.63
+model_ward6h_w24_labs48,nonseptic<= 20%,2,0.5856,42.7,12.0,19.4,14.1,0.2251,0.153,1.94
+model_ward6h_w24_labs48,nonseptic<= 10%,2,0.6578,35.4,12.0,9.4,21.2,0.2234,0.081,1.44
+model_ward6h_w24_labs48,utility-optimal,3,0.4054,59.9,12.0,47.2,8.7,0.1689,0.375,3.87
+model_ward6h_w24_labs48,nonseptic<= 30%,3,0.5035,50.1,12.0,31.8,10.6,0.2087,0.245,2.6
+model_ward6h_w24_labs48,nonseptic<= 20%,3,0.559,43.0,12.0,21.6,13.0,0.2215,0.168,2.0
+model_ward6h_w24_labs48,nonseptic<= 10%,3,0.6361,36.5,12.0,9.9,20.7,0.2218,0.084,1.46

@@ -1,0 +1,9 @@
+model,subset,AUROC,AUPRC,AUPRC_x_prev,utility,policy,threshold,hourly_recall_pct,FP_hours_per_patient_day,early_warning_h_median,enc_sens_pct,median_lead_h,episode_PPV_pct,false_eps_per_bed_day,lenient_sens_pct,nonseptic_alerted_pct
+Cap48_tuned_ens,B-dev,0.7435,0.0445,4.37,0.1075,sens80_encounter,0.0146,76.9,9.87,16.0,46.6,6.0,1.5,1.572,67.6,92.4
+Cap48_tuned_ens,B-dev,0.7435,0.0445,4.37,0.1075,sens80_hourly,0.0173,68.7,7.7,15.0,45.9,6.0,1.8,1.309,64.5,79.6
+Cap48_tuned_ens,B-dev,0.7435,0.0445,4.37,0.1075,budget,0.0904,12.5,0.37,5.0,17.5,3.0,6.5,0.118,18.7,10.3
+Cap48_tuned_ens,B-dev,0.7435,0.0445,4.37,0.1075,utility,0.0411,32.4,1.84,10.5,33.3,5.0,3.4,0.449,39.5,34.0
+Curated_ens,B-dev,0.6899,0.0359,3.53,0.0721,sens80_encounter,0.0096,68.8,9.52,16.0,41.6,4.0,1.4,1.33,63.4,84.7
+Curated_ens,B-dev,0.6899,0.0359,3.53,0.0721,sens80_hourly,0.0112,62.6,7.65,14.0,42.3,4.0,1.6,1.222,60.7,78.2
+Curated_ens,B-dev,0.6899,0.0359,3.53,0.0721,budget,0.0543,11.8,0.47,7.0,15.4,4.0,5.3,0.142,17.9,12.6
+Curated_ens,B-dev,0.6899,0.0359,3.53,0.0721,utility,0.0452,15.2,0.68,8.0,19.4,5.0,4.7,0.191,21.8,16.4

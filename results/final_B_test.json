@@ -1,0 +1,43 @@
+{
+  "baseline_v1": {
+    "models": [
+      "icu_v1_labs"
+    ],
+    "B_test_patients": 10000,
+    "B_test_AUROC": 0.7796,
+    "B_test_AUPRC": 0.0806,
+    "B_test_utility": 0.2608,
+    "utility_threshold": 0.4701,
+    "alert_threshold(A nonseptic<=30%)": 0.5839,
+    "B_test_alert_policy": {
+      "sens_12h_window_pct": 53.3,
+      "median_lead_h_in_window": 12.0,
+      "nonseptic_alerted_pct": 20.8,
+      "patient_PPV_pct": 15.1,
+      "utility": 0.2731,
+      "notifications_per_patient_day(R=12h)": 0.195,
+      "alert_hours_per_patient_day(no R)": 2.0
+    }
+  },
+  "final_ensemble": {
+    "models": [
+      "v1_t5",
+      "v1_t16"
+    ],
+    "B_test_patients": 10000,
+    "B_test_AUROC": 0.7948,
+    "B_test_AUPRC": 0.0849,
+    "B_test_utility": 0.2921,
+    "utility_threshold": 0.0584,
+    "alert_threshold(A nonseptic<=30%)": 0.0792,
+    "B_test_alert_policy": {
+      "sens_12h_window_pct": 56.3,
+      "median_lead_h_in_window": 12.0,
+      "nonseptic_alerted_pct": 20.8,
+      "patient_PPV_pct": 15.5,
+      "utility": 0.2933,
+      "notifications_per_patient_day(R=12h)": 0.205,
+      "alert_hours_per_patient_day(no R)": 2.13
+    }
+  }
+}

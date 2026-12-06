@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сепсисийн эрт сэрэмжлүүлэг</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1d2430;--muted:#667085;--line:#e4e7ec;--ok:#12a150;--warn:#d98a00;--bad:#d92d20;--accent:#2f6fed;--chip:#eef2ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f141b;--card:#171e27;--text:#e6e9ef;--muted:#98a2b3;--line:#263041;--chip:#1e2a44}}
+:root[data-theme="dark"]{--bg:#0f141b;--card:#171e27;--text:#e6e9ef;--muted:#98a2b3;--line:#263041;--chip:#1e2a44}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:18px;margin:0}.sub{color:var(--muted);font-size:12px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.clock{font-variant-numeric:tabular-nums;font-weight:600}
+main{display:grid;grid-template-columns:280px 1fr;gap:16px;padding:16px 20px;max-width:1400px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr;padding:12px 16px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.board{display:flex;flex-direction:column;gap:8px}
+.pt{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;border:1px solid var(--line);cursor:pointer;background:var(--card)}
+.pt.sel{outline:2px solid var(--accent)}.pt .meta{color:var(--muted);font-size:12px}
+.badge{min-width:58px;text-align:center;padding:4px 8px;border-radius:999px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+.ok{background:var(--ok)}.warn{background:var(--warn)}.bad{background:var(--bad)}.off{background:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.grid{grid-template-columns:1fr}}
+.chartbox{position:relative;height:170px}.chartbox.big{height:220px}
+h2{font-size:15px;margin:0 0 8px}h3{font-size:13px;margin:0 0 6px;color:var(--muted);font-weight:600}
+.drivers li{margin:4px 0}.up{color:var(--bad);font-weight:600}.down{color:var(--ok);font-weight:600}
+.log{max-height:220px;overflow:auto;font-size:13px}.log div{padding:6px 0;border-bottom:1px solid var(--line)}
+.note{font-size:12px;color:var(--muted);margin-top:8px}.chip{background:var(--chip);border-radius:6px;padding:2px 6px;font-size:12px}
+.right{display:flex;flex-direction:column;gap:12px;min-width:0}
+label{display:flex;gap:6px;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Сепсисийн эрт сэрэмжлүүлэг: демо</h1>
+    <div class="sub" id="src"></div></div>
+  <div class="controls">
+    <label>Горим <select id="mode"><option value="demo_data.json">ЭМТ: цаг тутам</option><option value="demo_data_ward.json">Энгийн тасаг: 6 цаг тутам (өмнөх туршилт)</option></select></label>
+    <button class="primary" id="play">▶ Тоглуулах</button>
+    <button id="reset">↺ Эхнээс</button>
+    <label>Хурд <select id="speed"><option value="1000">1 цаг = 1 с</option><option value="400" selected>1 цаг = 0.4 с</option><option value="150">1 цаг = 0.15 с</option></select></label>
+    <label>Босго <input type="range" id="thr" min="0.30" max="0.90" step="0.01"><span id="thrv" class="chip"></span></label>
+    <label><input type="checkbox" id="truth"> Бодит үр дүнг харуулах</label>
+    <span class="clock" id="clock"></span>
+  </div>
+</header>
+<main>
+  <section class="card"><h2>Тасгийн самбар</h2><div class="board" id="board"></div>
+    <p class="note">Ногоон: эрсдэл бага · Шар: босгод ойртсон · Улаан: дохио. 🔔 = сүүлийн 12 цагт мэдэгдэл ирсэн.</p></section>
+  <section class="right">
+    <div class="card"><h2 id="ptitle"></h2><div class="chartbox big"><canvas id="riskc"></canvas></div></div>
+    <div class="grid">
+      <div class="card"><h3>Зүрхний цохилт (уд/мин)</h3><div class="chartbox"><canvas id="c_HR"></canvas></div></div>
+      <div class="card"><h3>Дундаж артерийн даралт, MAP (мм.муб)</h3><div class="chartbox"><canvas id="c_MAP"></canvas></div></div>
+      <div class="card"><h3>Амьсгалын тоо (/мин)</h3><div class="chartbox"><canvas id="c_Resp"></canvas></div></div>
+      <div class="card"><h3>Биеийн хэм (°C)</h3><div class="chartbox"><canvas id="c_Temp"></canvas></div></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h2>Яагаад ийм эрсдэлтэй вэ? (энэ цаг)</h2><ul class="drivers" id="drivers"></ul>
+        <p class="note">LightGBM-ийн SHAP утга. ↑ эрсдэл өсгөсөн, ↓ бууруулсан хүчин зүйл.</p></div>
+      <div class="card"><h2>Мэдэгдлийн бүртгэл</h2><div class="log" id="log"></div></div>
+    </div>
+    <div class="card"><h2>Загварын тухай</h2>
+      <p class="note" style="margin-top:0">Эцсийн загвар нь A эмнэлгийн 20,336 өвчтөн дээр сургагдаж, сургалтад ороогүй B эмнэлгийн 10,000 өвчтөн дээр шалгагдсан. AUROC 0.805, 95% итгэлцлийн интервал 0.790–0.822. Өгөгдлийн артефактгүй хэсэгт (ЭМТ-д ≤ 60 цаг) AUROC 0.758. Харьцуулахад SIRS 0.656, Logistic Regression 0.723.</p>
+      <p class="note">PhysioNet 2019-д сепсисгүй өвчтөний бичлэг ~60 цагт тасардаг тул "ЭМТ-д удаан хэвтэх = сепсис" гэсэн хуурамч дохио үүсдэг. Иймээс ЭМТ-д байсан хугацааг 48 цагаар хязгаарласан. Эрсдэлийн оноо калибровкгүй тул үнэмлэхүй магадлал биш, харьцуулах оноо гэж ойлгоно уу.</p>
+      <p class="note">Энгийн тасгийн горим нь ЭМТ-ийн өгөгдлийг 6 цаг тутмын хэмжилт рүү сийрэгжүүлсэн өмнөх туршилтын загвар юм.</p></div>
+    <p class="note">⚠️ Энэ нь судалгааны прототип. Онош тавихгүй, эмчилгээ санал болгохгүй. Өгөгдөл нь PhysioNet/CinC Challenge 2019-ийн (CC BY 4.0) нэргүйжүүлсэн түүхэн бичлэгийг дахин тоглуулж байна.</p>
+  </section>
+</main>
+<script>
+const NAMES={HR:"Зүрхний цохилт",MAP:"Дундаж даралт",SBP:"Систолын даралт",DBP:"Диастолын даралт",Resp:"Амьсгал",Temp:"Биеийн хэм",O2Sat:"SpO2",ShockIndex:"Шокийн индекс",PulsePressure:"Импульсийн даралт",ICULOS:"ЭМТ-д байсан хугацаа",HospAdmTime:"Эмнэлэгт хэвтсэн хугацаа",Age:"Нас",Gender:"Хүйс",WBC:"Цагаан эс (WBC)",Lactate:"Лактат",Creatinine:"Креатинин",Platelets:"Тромбоцит",Bilirubin_total:"Билирубин"};
+const SUF=[["_hours_since"," (хэмжснээс хойших цаг)"],["_measured"," (хэмжсэн эсэх)"],["_dev_base"," (суурь түвшнээс зөрөх)"],["_change"," (өмнөхөөс өөрчлөлт)"],["_mean","ц дундаж"],["_min","ц хамгийн бага"],["_max","ц хамгийн их"],["_std","ц хэлбэлзэл"],["_count","ц хэмжилтийн тоо"],["_delta","ц өөрчлөлт"]];
+function label(f){for(const[s,t]of SUF){const i=f.indexOf(s);if(i>0){const base=NAMES[f.slice(0,i)]||f.slice(0,i);const n=f.slice(i+s.length);return t.startsWith("ц")?`${base} (${n}${t})`:base+t;}}return NAMES[f]||f;}
+let D,t=0,maxT=0,timer=null,sel=0,thr=0.58;const notif={};const charts={};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function mkChart(id,color,big){return new Chart(document.getElementById(id),{type:"line",data:{labels:[],datasets:[{data:[],borderColor:color,backgroundColor:color,pointRadius:2,spanGaps:true,tension:.2}]},options:{animation:false,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:big,text:"ЭМТ-д орсноос хойших цаг"},ticks:{color:css("--muted")},grid:{color:css("--line")}},y:{ticks:{color:css("--muted")},grid:{color:css("--line")}}}}});}
+function riskColor(r){return r==null?"off":r>=thr?"bad":r>=thr*0.8?"warn":"ok";}
+function computeNotifs(){for(const k in notif)delete notif[k];D.patients.forEach((p,i)=>{let last=-1e9,prev=false;notif[i]=[];p.hours.forEach((h,j)=>{const on=p.risk[j]>=thr;if(on&&!prev&&h-last>=12){notif[i].push(h);last=h;}prev=on;});});}
+function idxAt(p){let j=-1;for(let k=0;k<p.hours.length;k++){if(p.hours[k]<=t)j=k;else break;}return j;}
+function renderBoard(){const b=document.getElementById("board");b.innerHTML="";D.patients.forEach((p,i)=>{const j=idxAt(p);const r=j>=0?p.risk[j]:null;const done=t>p.hours[p.hours.length-1];const bell=notif[i].some(h=>h<=t&&t-h<12);const truth=document.getElementById("truth").checked;const o=p.onset_hour;
+const el=document.createElement("div");el.className="pt"+(i===sel?" sel":"");el.innerHTML=`<div><b>${p.id}</b> ${bell?"🔔":""}<div class="meta">${p.age} настай, ${p.sex}${done?" · бичлэг дууссан":""}${truth?(o!=null?` · сепсис ${o}-р цагт`:" · сепсисгүй"):""}</div></div><span class="badge ${riskColor(r)}">${r==null?"—":Math.round(r*100)+"%"}</span>`;el.onclick=()=>{sel=i;render();};b.appendChild(el);});}
+function renderPatient(){const p=D.patients[sel];const j=idxAt(p);const n=j+1;const hrs=p.hours.slice(0,n);const truth=document.getElementById("truth").checked;
+document.getElementById("ptitle").textContent=`${p.id}: эрсдэлийн оноо (босго ${(thr*100).toFixed(1)}%)`;
+const rc=charts.risk;rc.data.labels=hrs;rc.data.datasets[0].data=p.risk.slice(0,n).map(x=>x*100);rc.data.datasets[1].data=hrs.map(()=>thr*100);
+const ymax=Math.min(100,Math.ceil(Math.max(thr*2.5,...p.risk)*100/5)*5);
+const ann=truth&&p.onset_hour!=null?hrs.map(h=>h===p.onset_hour?ymax:null):[];rc.data.datasets[2].data=ann;rc.options.scales.y.max=ymax;rc.options.scales.y.min=0;rc.update();
+for(const v of["HR","MAP","Resp","Temp"]){const c=charts[v];c.data.labels=hrs;c.data.datasets[0].data=p.vitals[v].slice(0,n);c.update();}
+const dr=document.getElementById("drivers");dr.innerHTML=j<0?"<li>Өгөгдөл хараахан ирээгүй</li>":p.drivers[j].map(([f,v])=>`<li><span class="${v>0?"up":"down"}">${v>0?"↑":"↓"}</span> ${label(f)}</li>`).join("");}
+function renderLog(){const rows=[];D.patients.forEach((p,i)=>notif[i].filter(h=>h<=t).forEach(h=>{const j=p.hours.indexOf(h);rows.push({h,i,p,j});}));rows.sort((a,b)=>b.h-a.h);
+document.getElementById("log").innerHTML=rows.length?rows.map(({h,p,j})=>`<div><b>${h}-р цаг</b> · ${p.id} · эрсдэл ${Math.round(p.risk[j]*100)}% · ${p.drivers[j].filter(d=>d[1]>0).slice(0,2).map(d=>label(d[0])).join(", ")||"—"}</div>`).join(""):"<div>Одоогоор мэдэгдэл алга</div>";}
+function render(){document.getElementById("clock").textContent=`Цаг: ${t} / ${maxT}`;renderBoard();renderPatient();renderLog();}
+function tick(){if(t>=maxT){stop();return;}t++;render();}
+function stop(){clearInterval(timer);timer=null;document.getElementById("play").textContent="▶ Тоглуулах";}
+function start(){timer=setInterval(tick,+document.getElementById("speed").value);document.getElementById("play").textContent="⏸ Зогсоох";}
+const s=document.getElementById("thr");
+function load(file){stop();return fetch(file).then(r=>r.json()).then(d=>{D=d;thr=d.meta.threshold;t=0;maxT=Math.max(...d.patients.map(p=>p.hours[p.hours.length-1]));
+document.getElementById("src").textContent=`${d.meta.model} · ${d.meta.source} · давтан мэдэгдэхгүй хугацаа ${d.meta.refractory_h} цаг`;
+s.min=Math.max(0.01,thr*0.3).toFixed(3);s.max=Math.min(0.95,thr*3).toFixed(3);s.step=(thr/50).toFixed(4);
+s.value=thr;document.getElementById("thrv").textContent=(thr*100).toFixed(1)+"%";computeNotifs();render();});}
+charts.risk=mkChart("riskc",css("--accent"),true);charts.risk.data.datasets.push({data:[],borderColor:css("--bad"),borderDash:[6,4],pointRadius:0,spanGaps:true},{data:[],type:"bar",backgroundColor:css("--warn"),barThickness:3});
+charts.HR=mkChart("c_HR","#e4572e");charts.MAP=mkChart("c_MAP","#2f6fed");charts.Resp=mkChart("c_Resp","#12a150");charts.Temp=mkChart("c_Temp","#d98a00");
+document.getElementById("mode").onchange=e=>load(e.target.value);
+load("demo_data.json").then(()=>{
+s.oninput=()=>{thr=+s.value;document.getElementById("thrv").textContent=(thr*100).toFixed(1)+"%";computeNotifs();render();};
+document.getElementById("play").onclick=()=>timer?stop():start();
+document.getElementById("reset").onclick=()=>{stop();t=0;render();};
+document.getElementById("speed").onchange=()=>{if(timer){stop();start();}};
+document.getElementById("truth").onchange=render;});
+</script>
+</body>
+</html>

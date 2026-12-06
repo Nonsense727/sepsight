@@ -1,0 +1,13 @@
+model,policy,N_consecutive_h,threshold,B_sens_12h_window_pct,B_median_lead_h_in_window,B_nonseptic_alerted_pct,B_patient_PPV_pct,B_utility,B_notifications_per_patient_day(R=12h),B_alert_hours_per_patient_day(no R)
+model_icu_v1_labs,utility-optimal,1,0.4301,70.6,12.0,47.8,9.2,0.2542,0.455,3.61
+model_icu_v1_labs,nonseptic<= 30%,1,0.5839,54.2,12.0,20.8,15.4,0.2807,0.193,1.98
+model_icu_v1_labs,nonseptic<= 20%,1,0.6619,45.8,12.0,11.1,22.4,0.2605,0.113,1.5
+model_icu_v1_labs,nonseptic<= 10%,1,0.7236,38.3,12.0,5.9,31.1,0.2364,0.074,1.2
+model_icu_v1_labs,utility-optimal,2,0.4038,66.3,12.0,38.1,10.7,0.2591,0.35,3.27
+model_icu_v1_labs,nonseptic<= 30%,2,0.5328,52.8,12.0,20.2,15.6,0.2787,0.183,2.04
+model_icu_v1_labs,nonseptic<= 20%,2,0.6124,45.2,12.0,11.5,21.9,0.263,0.112,1.56
+model_icu_v1_labs,nonseptic<= 10%,2,0.701,36.5,12.0,4.8,34.1,0.2303,0.061,1.18
+model_icu_v1_labs,utility-optimal,3,0.3789,62.8,12.0,35.1,11.2,0.2558,0.313,3.13
+model_icu_v1_labs,nonseptic<= 30%,3,0.4991,51.6,12.0,19.0,16.2,0.2728,0.171,2.02
+model_icu_v1_labs,nonseptic<= 20%,3,0.5703,45.4,12.0,11.9,21.3,0.2653,0.112,1.62
+model_icu_v1_labs,nonseptic<= 10%,3,0.6619,36.6,12.0,5.3,31.9,0.2365,0.06,1.25
