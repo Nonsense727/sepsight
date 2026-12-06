@@ -69,6 +69,27 @@ def pick(arg: str, df: pd.DataFrame) -> list[str]:
     return arg.split(",")
 
 
+def schedule(df, pids, a, all_b):
+    """(pid, bed, start_hour) for every stay. Without --refill all patients start at hour 0 (parity tests).
+    With --refill, a bed that empties gets the next patient from a pool of other hospital-B records."""
+    length = df.groupby("patient_id").hour.max().to_dict()
+    stays = [(pid, a.bed_offset + i, 0) for i, pid in enumerate(pids, 1)]
+    if not a.refill:
+        return stays
+    rng = np.random.default_rng(7)
+    pool = [p for p in rng.permutation(all_b) if p not in set(pids)][a.pool_part::2]
+    horizon = a.max_hours or 240
+    ends = {bed: length[pid] + 1 for pid, bed, _ in stays}
+    k = 0
+    while k < len(pool) and min(ends.values()) < horizon:
+        bed = min(ends, key=ends.get)
+        start = ends[bed] + 1                                  # one hour to clean the bed
+        stays.append((pool[k], bed, start))
+        ends[bed] = start + length.get(pool[k], 0) + 1
+        k += 1
+    return stays
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["icu", "ward"], default="icu")
@@ -77,56 +98,67 @@ def main():
     ap.add_argument("--max-hours", type=int, default=None)
     ap.add_argument("--skip-prob", type=float, default=0.0, help="ward: chance a nurse round is missed")
     ap.add_argument("--bed-offset", type=int, default=0, help="first bed number - 1 (run ICU and ward mocks side by side)")
+    ap.add_argument("--refill", action="store_true", help="keep beds occupied: admit a new hospital-B patient when one leaves")
+    ap.add_argument("--pool-part", type=int, default=0, help="0/1: which half of the refill pool (no overlap between two mocks)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--mllp-port", type=int, default=2575)
     ap.add_argument("--http-port", type=int, default=8000)
     a = ap.parse_args()
 
     cols = ["patient_id", "set", "hour", "ICULOS", "HospAdmTime", "Age", "Gender", *VITALS, *LABS]
-    df = pd.read_parquet(ROOT / "data" / "physionet2019.parquet", columns=cols)
-    pids = pick(a.patients, df)
-    df = df[df.patient_id.isin(pids)].sort_values(["patient_id", "hour"])
+    full = pd.read_parquet(ROOT / "data" / "physionet2019.parquet", columns=cols)
+    pids = pick(a.patients, full)
+    lens = full[full.set == "B"].groupby("patient_id").hour.max()
+    all_b = sorted(lens[(lens >= 24) & (lens <= 120)].index)        # refill pool: 1-5 day stays
+    probe = full[full.patient_id.isin(set(pids) | set(all_b))]
+    stays = schedule(probe, pids, a, all_b)
+    df = full[full.patient_id.isin({p for p, _, _ in stays})].sort_values(["patient_id", "hour"])
+    del full, probe
+    by_pid = {pid: g.set_index("hour") for pid, g in df.groupby("patient_id")}
     unit = "ICU" if a.mode == "icu" else "WARD"
     mllp = MLLPClient(a.host, a.mllp_port)
     api = f"http://{a.host}:{a.http_port}/api/observations"
     rnd = random.Random(0)
-
-    for bed, pid in enumerate(pids, a.bed_offset + 1):
-        r = df[df.patient_id == pid].iloc[0]
-        unit_admit = BASE - timedelta(hours=float(r.ICULOS))          # so that hour 0 has the record's ICULOS
-        hosp = None if pd.isna(r.HospAdmTime) else unit_admit + timedelta(seconds=round(float(r.HospAdmTime) * 3600))
-        mllp.send(hl7.build_adt(mllp.ctrl(), pid, f"BED{bed:02d}", "M" if r.Gender == 1 else "F", unit_admit, hosp,
-                                f32(r.Age), BASE, unit=unit))
-    beds = {pid: f"BED{i:02d}" for i, pid in enumerate(pids, a.bed_offset + 1)}
     last_lab_block = {}
-    last = df.groupby("patient_id").hour.max()
-    hmax = int(df.hour.max()) if a.max_hours is None else a.max_hours
-    print(f"replaying {len(pids)} patients, {hmax + 1} h, mode={a.mode}, {a.speed}s per hour")
-    for h in range(hmax + 1):
+    hmax = a.max_hours if a.max_hours is not None else max(s + int(by_pid[p].index.max()) for p, _, s in stays)
+    print(f"replaying {len(stays)} stays in {len({b for _, b, _ in stays})} beds, {hmax + 1} h, mode={a.mode}, {a.speed}s per hour")
+    for g in range(hmax + 1):
         t0 = time.time()
-        rows = df[df.hour == h]
-        for _, r in rows.iterrows():
-            when = BASE + timedelta(hours=h)
-            vit = {k: f32(r[k]) for k in VITALS if not pd.isna(r[k])}
-            lab = {k: f32(r[k]) for k in LABS if not pd.isna(r[k])}
-            if a.mode == "icu":
-                mllp.send(hl7.build_oru(mllp.ctrl(), r.patient_id, beds[r.patient_id], when, {**vit, **lab}, unit=unit))
+        active = 0
+        for pid, bedno, start in stays:
+            rec, k = by_pid[pid], g - start
+            bed = f"BED{bedno:02d}"
+            if k < 0 or k > rec.index.max() + 1:
                 continue
-            # ward: lab system reports at most the first result of each 72 h block
-            block = h // 72
-            lab = {k: v for k, v in lab.items() if last_lab_block.get((r.patient_id, k)) != block}
-            for k in lab:
-                last_lab_block[(r.patient_id, k)] = block
-            if h % 2 != 0 or rnd.random() < a.skip_prob:
+            if k == rec.index.max() + 1:                                   # record ended -> discharge
+                mllp.send(hl7.build_discharge(mllp.ctrl(), pid, bed, BASE + timedelta(hours=g, minutes=-30), unit=unit))
+                continue
+            r = rec.loc[k]
+            if k == 0:                                                     # admission
+                adm = BASE + timedelta(hours=start)
+                unit_admit = adm - timedelta(hours=float(r.ICULOS))        # so that hour 0 has the record's ICULOS
+                hosp = None if pd.isna(r.HospAdmTime) else unit_admit + timedelta(seconds=round(float(r.HospAdmTime) * 3600))
+                mllp.send(hl7.build_adt(mllp.ctrl(), pid, bed, "M" if r.Gender == 1 else "F", unit_admit, hosp,
+                                        f32(r.Age), adm, unit=unit))
+            active += 1
+            when = BASE + timedelta(hours=g)
+            vit = {c: f32(r[c]) for c in VITALS if not pd.isna(r[c])}
+            lab = {c: f32(r[c]) for c in LABS if not pd.isna(r[c])}
+            if a.mode == "icu":
+                mllp.send(hl7.build_oru(mllp.ctrl(), pid, bed, when, {**vit, **lab}, unit=unit))
+                continue
+            # ward: lab system reports at most the first result of each 72 h block; nurses measure every 2 h
+            block = k // 72
+            lab = {c: v for c, v in lab.items() if last_lab_block.get((pid, c)) != block}
+            for c in lab:
+                last_lab_block[(pid, c)] = block
+            if k % 2 != 0 or rnd.random() < a.skip_prob:
                 vit = {}
             if vit:
-                post(api, {"pid": r.patient_id, "when": when + timedelta(minutes=5), "bed": beds[r.patient_id],
-                           "values": vit, "source": "nurse"})
+                post(api, {"pid": pid, "when": when + timedelta(minutes=5), "bed": bed, "values": vit, "source": "nurse"})
             if lab:
-                post(api, {"pid": r.patient_id, "when": when + timedelta(minutes=10), "values": lab, "source": "lab"})
-        for pid in df[df.hour == h].patient_id[lambda x: x.isin(last[last == h].index)]:   # record ends -> discharge
-            mllp.send(hl7.build_discharge(mllp.ctrl(), pid, beds[pid], BASE + timedelta(hours=h, minutes=30), unit=unit))
-        print(f"\rhour {h:4d}  patients this hour: {len(rows):2d}", end="", flush=True)
+                post(api, {"pid": pid, "when": when + timedelta(minutes=10), "values": lab, "source": "lab"})
+        print(f"\rhour {g:4d}  occupied beds: {active:2d}", end="", flush=True)
         time.sleep(max(0.0, a.speed - (time.time() - t0)))
     print("\ndone")
 

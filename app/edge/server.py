@@ -61,6 +61,33 @@ class Gateway:
         self.clock = _dt(last)
         self.subs: list[asyncio.Queue] = []
         self.sync = Sync(self.db) if Sync.enabled() else None
+        self.explain_q: asyncio.Queue | None = None     # ML alerts waiting for an automatic GenAI explanation
+
+    def save_explanation(self, pid, hour, out):
+        self.db.execute("INSERT OR REPLACE INTO explanations VALUES(?,?,?,?,?)",
+                        (pid, hour, self.kb.version, _iso(datetime.now()), json.dumps(out, ensure_ascii=False)))
+        if self.sync:
+            self.sync.upsert("explanations", {"pid": pid, "hour": hour, "kb_version": self.kb.version,
+                                              "created": _iso(datetime.now()), "payload": out})
+        self.db.commit()
+        self.emit("explanation", {"pid": pid, "hour": hour})
+
+    async def explain_worker(self, gap: float = 4.0):
+        """Explain every ML alert once, in the background, so nurses (and the read-only cloud view) see it
+        without clicking. Spaced out to stay inside the free LLM quota; cached per patient-hour."""
+        while True:
+            pid, hour = await self.explain_q.get()
+            if self.db.execute("SELECT 1 FROM explanations WHERE pid=? AND hour=? AND kb_version=?",
+                               (pid, hour, self.kb.version)).fetchone():
+                continue
+            try:
+                ctx = rag.prepare(self, pid, hour)
+                out = await asyncio.to_thread(rag.generate, ctx, self.kb)
+                out["hour"] = hour
+                self.save_explanation(pid, hour, out)
+            except Exception as e:
+                print("auto-explain error:", repr(e)[:200])
+            await asyncio.sleep(gap)
 
     # ---------- cloud sync (pseudonymised, hourly) ----------
     def push_patient(self, pid):
@@ -195,6 +222,8 @@ class Gateway:
                               (pid, hour, _iso(when), kind, level, msg))
         self.push_alert(cur.lastrowid)
         self.db.commit()
+        if kind == "ml" and self.explain_q is not None:
+            self.explain_q.put_nowait((pid, hour))
         self.emit("alert", {"id": cur.lastrowid, "pid": pid, "alert_kind": kind, "message": msg})
 
     def tick(self, when: datetime):
@@ -275,6 +304,10 @@ def make_app(gw: Gateway, mllp_port: int):
     async def lifespan(app):
         server = await asyncio.start_server(lambda r, w: mllp_handler(gw, r, w), "0.0.0.0", mllp_port)
         print(f"MLLP listening on :{mllp_port}")
+        if os.environ.get("RAG_AUTO", "1") == "1" and (os.environ.get("GEMINI_API_KEY") or os.environ.get("GROQ_API_KEY")):
+            gw.explain_q = asyncio.Queue()
+            gw.explain_task = asyncio.create_task(gw.explain_worker())
+            print("auto GenAI explanations: on")
         if gw.sync:
             gw.sync.upsert("meta", {"key": "threshold", "value": engine.THRESHOLD})
             gw.db.commit()
@@ -317,13 +350,19 @@ def make_app(gw: Gateway, mllp_port: int):
                             "drivers": json.loads(r["drivers"])} for r in sc.to_dict("records")]}
 
     @app.get("/api/patients/{pid}/explain")
-    async def explain(pid: str, hour: int | None = None, refresh: bool = False):
+    async def explain(pid: str, hour: int | None = None, refresh: bool = False, cached_only: bool = False):
         """GenAI explanation of the score at `hour` (default: latest). Cached per patient-hour and KB version."""
         if hour is None:
             row = gw.db.execute("SELECT MAX(hour) FROM scores WHERE pid=?", (pid,)).fetchone()
             if row[0] is None:
                 raise HTTPException(404, "оноо алга")
             hour = row[0]
+        if cached_only:   # latest stored explanation (e.g. made automatically for an ML alert), never calls the LLM
+            c = gw.db.execute("SELECT payload FROM explanations WHERE pid=? AND kb_version=? ORDER BY hour DESC LIMIT 1",
+                              (pid, gw.kb.version)).fetchone()
+            if not c:
+                raise HTTPException(404, "тайлбар алга")
+            return {**json.loads(c[0]), "cached": True}
         if not refresh:
             c = gw.db.execute("SELECT payload FROM explanations WHERE pid=? AND hour=? AND kb_version=?",
                               (pid, hour, gw.kb.version)).fetchone()
@@ -335,12 +374,7 @@ def make_app(gw: Gateway, mllp_port: int):
             raise HTTPException(404, "оноо алга")
         out = await asyncio.to_thread(rag.generate, ctx, gw.kb)    # network call off the loop
         out["hour"] = hour
-        gw.db.execute("INSERT OR REPLACE INTO explanations VALUES(?,?,?,?,?)",
-                      (pid, hour, gw.kb.version, _iso(datetime.now()), json.dumps(out, ensure_ascii=False)))
-        if gw.sync:
-            gw.sync.upsert("explanations", {"pid": pid, "hour": hour, "kb_version": gw.kb.version,
-                                            "created": _iso(datetime.now()), "payload": out})
-        gw.db.commit()
+        gw.save_explanation(pid, hour, out)
         return {**out, "cached": False}
 
     @app.get("/api/sync")
