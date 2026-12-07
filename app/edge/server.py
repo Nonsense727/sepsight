@@ -299,7 +299,17 @@ class NurseEntry(BaseModel):
     source: str = "nurse"
 
 
-def make_app(gw: Gateway, mllp_port: int):
+def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
+    def wipe():
+        for t in ["patients", "obs", "scores", "alerts", "hl7_log", "explanations"]:
+            gw.db.execute(f"DELETE FROM {t}")
+        if gw.sync:
+            gw.sync.wipe()
+            gw.sync.upsert("meta", {"key": "threshold", "value": engine.THRESHOLD})
+        gw.db.commit()
+        gw.clock = None
+        gw.emit("reset", {})
+
     @asynccontextmanager
     async def lifespan(app):
         server = await asyncio.start_server(lambda r, w: mllp_handler(gw, r, w), os.environ.get("MLLP_HOST", "0.0.0.0"), mllp_port)
@@ -313,6 +323,14 @@ def make_app(gw: Gateway, mllp_port: int):
             gw.db.commit()
             gw.sync_task = asyncio.create_task(gw.sync.run())  # keep a reference
             print("Supabase sync on:", gw.sync.url)
+        if sim:
+            wipe()                       # the simulator owns the data: start clean
+            sim.start()
+            if sim_demo:                 # the 8 patients of the demo dashboard: 4 ICU + 4 ward
+                ids = [p["source_id"] for p in json.load(open(Path(__file__).resolve().parents[2] / "demo" / "demo_data.json"))["patients"]]
+                for i, pid in enumerate(ids[:8]):
+                    sim.admit(pid, "icu" if i < 4 else "ward")
+            print(f"simulator on: {sim.speed:g} s per simulated hour, autofill {sim.autofill}")
         yield
         server.close()
 
@@ -418,14 +436,44 @@ def make_app(gw: Gateway, mllp_port: int):
         # On the public demo (PUBLIC_DEMO=1) only the container's own start script may wipe the data.
         if os.environ.get("PUBLIC_DEMO") == "1" and request.client.host not in ("127.0.0.1", "::1"):
             raise HTTPException(403, "public demo: reset disabled")
-        for t in ["patients", "obs", "scores", "alerts", "hl7_log", "explanations"]:
-            gw.db.execute(f"DELETE FROM {t}")
-        if gw.sync:
-            gw.sync.wipe()
-            gw.sync.upsert("meta", {"key": "threshold", "value": engine.THRESHOLD})
-        gw.db.commit()
-        gw.clock = None
-        gw.emit("reset", {})
+        wipe()
+        if sim:
+            sim.reset()
+        return {"ok": True}
+
+    # ---- patient simulator (demo): pick hospital-B patients and admit them to a bed ----
+    def need_sim():
+        if not sim:
+            raise HTTPException(404, "simulator is off (start the gateway with --sim)")
+        return sim
+
+    @app.get("/api/sim")
+    async def sim_status():
+        return sim.status() if sim else {"enabled": False}
+
+    @app.get("/api/sim/catalog")
+    async def sim_catalog(q: str = "", sex: str = "", age_min: int | None = None, age_max: int | None = None,
+                          h_min: int | None = None, h_max: int | None = None, septic: str = "",
+                          sort: str = "pid", desc: bool = False, page: int = 0, size: int = 50):
+        return need_sim().query(q, sex, age_min, age_max, h_min, h_max, septic, sort, desc, max(0, page), min(max(size, 1), 200))
+
+    class Admit(BaseModel):
+        pid: str
+        unit: str
+
+    @app.post("/api/sim/admit")
+    async def sim_admit(a: Admit):
+        try:
+            return {"ok": True, "bed": need_sim().admit(a.pid, a.unit)}
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+
+    @app.post("/api/sim/discharge/{pid}")
+    async def sim_discharge(pid: str):
+        try:
+            need_sim().discharge(pid)
+        except ValueError as e:
+            raise HTTPException(409, str(e))
         return {"ok": True}
 
     @app.get("/api/events")
@@ -453,9 +501,18 @@ def main():
     ap.add_argument("--mllp-port", type=int, default=2575)
     ap.add_argument("--http-port", type=int, default=8000)
     ap.add_argument("--db", default=str(Path(__file__).with_name("edge.db")))
+    ap.add_argument("--sim", action="store_true", help="run the patient simulator (demo) inside the gateway")
+    ap.add_argument("--sim-speed", type=float, default=float(os.environ.get("SIM_SPEED", 30)), help="seconds per simulated hour")
+    ap.add_argument("--sim-autofill", type=int, default=int(os.environ.get("SIM_AUTOFILL", 0)),
+                    help="keep at least N patients per unit (public demo)")
+    ap.add_argument("--sim-demo", action="store_true", help="admit the 8 demo patients at start")
     a = ap.parse_args()
     gw = Gateway(a.db)
-    uvicorn.run(make_app(gw, a.mllp_port), host="0.0.0.0", port=a.http_port, log_level="warning")
+    sim = None
+    if a.sim:
+        from ..sim import Simulator
+        sim = Simulator(a.mllp_port, a.http_port, a.sim_speed, a.sim_autofill)
+    uvicorn.run(make_app(gw, a.mllp_port, sim, a.sim_demo), host="0.0.0.0", port=a.http_port, log_level="warning")
 
 
 if __name__ == "__main__":

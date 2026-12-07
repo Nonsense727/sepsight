@@ -60,7 +60,8 @@ def build():
     shutil.copy(ROOT / "demo" / "demo_data.json", OUT / "demo")
     (OUT / "data").mkdir()
     raw = pd.read_parquet(ROOT / "data" / "physionet2019.parquet")
-    raw[raw.set == "B"].to_parquet(OUT / "data" / "physionet2019.parquet", index=False)   # only hospital B is replayed
+    # only hospital B is replayed; sorted + small row groups so one patient is read without loading the table
+    raw[raw.set == "B"].sort_values(["patient_id", "hour"]).to_parquet(OUT / "data" / "physionet2019.parquet", index=False, row_group_size=20000)
     for f in ["Dockerfile", "start.sh"]:
         shutil.copy(ROOT / "space" / f, OUT)
     (OUT / "requirements.txt").write_text(REQS)
