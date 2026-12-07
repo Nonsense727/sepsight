@@ -103,6 +103,18 @@ dialog::backdrop{background:#000a}dialog h2{margin:0 0 4px;font:700 18px "Inter 
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:12px}.form label{display:grid;gap:4px;font-size:13px}
 .form input,.form select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;min-height:44px}
 .form .full{grid-column:1/-1}.chk{display:flex!important;align-items:center;gap:8px}.chk input{min-height:auto;width:20px;height:20px}
+.tabs{display:flex;gap:6px;padding:10px 10px 0}.tab{flex:1;display:inline-flex;gap:6px;align-items:center;justify-content:center;padding:8px 6px;border:1px solid var(--line);border-radius:8px;background:var(--sf2);color:var(--mut);font-weight:600;font-size:13px;cursor:pointer}
+.tab.on{background:var(--accbg);border-color:var(--acc);color:var(--ink)}.tab .n{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--sf);color:var(--mut)}
+.ph .act{margin-left:auto}.sm{padding:5px 10px;font-size:12px;min-height:30px}
+dialog.big{width:min(1120px,96vw);max-height:92vh}
+.flt{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:12px 0}.flt label{display:grid;gap:3px;font-size:12px;color:var(--mut)}
+.flt input,.flt select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:36px;font-size:14px;width:100%}
+.unitpick{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px}
+.tw{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table.cat{width:100%;border-collapse:collapse;font-size:13px}table.cat th,table.cat td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+table.cat th{position:sticky;top:0;background:var(--sf2);font-weight:600;font-size:12px;color:var(--mut);z-index:1}table.cat th button{all:unset;cursor:pointer;display:inline-flex;gap:3px;align-items:center}
+table.cat td.r,table.cat th.r{text-align:right}table.cat tr:hover td{background:var(--sf2)}table.cat td .tag{font-weight:500}
+.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 footer{padding:6px 18px 24px;color:var(--mut);font-size:12px;text-align:center}
@@ -120,7 +132,8 @@ footer{padding:6px 18px 24px;color:var(--mut);font-size:12px;text-align:center}
 </header>
 <div class="layout">
 <aside class="panel">
-<div class="ph"><i data-lucide="bed-double"></i><h2>Орнууд</h2><span class="count" id="bedCount"></span></div>
+<div class="ph"><i data-lucide="bed-double"></i><h2>Орнууд</h2><span class="count" id="bedCount"></span><button class="sm act" id="btnAdmit" hidden><i data-lucide="user-plus"></i>Хүлээн авах</button></div>
+<div class="tabs" id="tabs"></div>
 <div class="summary" id="summary"></div>
 <div class="beds" id="beds"><div class="empty"><i data-lucide="monitor-off"></i>Өвчтөн алга. Mock мониторыг ажиллуулна уу.</div></div>
 </aside>
@@ -150,6 +163,27 @@ footer{padding:6px 18px 24px;color:var(--mut);font-size:12px;text-align:center}
 <p style="display:flex;gap:10px;justify-content:flex-end;margin:16px 0 0"><button type="button" id="btnCancel">Болих</button><button class="pri" type="submit"><i data-lucide="save"></i>Хадгалах</button></p>
 </form>
 </dialog>
+<dialog id="adm" class="big">
+<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><h2>Өвчтөн хүлээн авах</h2>
+<div class="src">Симулятор: PhysioNet 2019, B эмнэлгийн нэргүй бичлэгүүд (сургалтад ороогүй). Бодит эмнэлэгт ЭМТ-ийн өвчтөн мониторын ADT мессежээр автоматаар орж ирнэ, тасагт сувилагч бүртгэнэ.</div></div>
+<button type="button" id="admClose" class="sm"><i data-lucide="x"></i>Хаах</button></div>
+<div class="unitpick" id="unitPick"></div>
+<div class="flt">
+<label>ID<input id="cQ" placeholder="p1000…" autocomplete="off"></label>
+<label>Хүйс<select id="cSex"><option value="">бүгд</option><option value="эр">эр</option><option value="эм">эм</option></select></label>
+<label>Нас (доод)<input id="cAgeMin" type="number" min="0" max="120"></label>
+<label>Нас (дээд)<input id="cAgeMax" type="number" min="0" max="120"></label>
+<label>Бичлэг ≥ цаг<input id="cHMin" type="number" min="1"></label>
+<label>Бичлэг ≤ цаг<input id="cHMax" type="number" min="1"></label>
+<label>Сепсис болсон (демо)<select id="cSep"><option value="">бүгд</option><option value="1">тийм</option><option value="0">үгүй</option></select></label>
+</div>
+<div class="tw"><table class="cat"><thead><tr>
+<th><button data-sort="pid">ID</button></th><th class="r"><button data-sort="age">Нас</button></th><th><button data-sort="sex">Хүйс</button></th>
+<th class="r"><button data-sort="hours">Бичлэгийн урт</button></th><th><button data-sort="septic">Сепсис (демо)</button></th><th>Төлөв</th><th></th>
+</tr></thead><tbody id="catBody"></tbody></table></div>
+<div class="pager"><span id="catInfo"></span><span style="display:flex;gap:6px"><button type="button" class="sm" id="catPrev"><i data-lucide="chevron-left"></i>Өмнөх</button><button type="button" class="sm" id="catNext">Дараах<i data-lucide="chevron-right"></i></button></span></div>
+<div class="src" style="margin-top:6px">"Сепсис (демо)" багана зөвхөн демод зориулсан: бодит эмнэлэгт урьдчилан мэдэгдэхгүй. Нэг оронд нэг өвчтөн; бичлэг дуусахад өвчтөн гарч ор суллагдана.</div>
+</dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -170,7 +204,7 @@ const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color
 const hm=d=>`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
 const fmt=iso=>{if(!iso)return"--";const d=new Date(iso);return`${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")} ${hm(d)}`};
 const icons=()=>window.lucide&&lucide.createIcons();
-let S={patients:[],threshold:.1,clock:null},sel=null,D=null;const charts={},GX={};
+let S={patients:[],threshold:.1,clock:null},sel=null,D=null,TAB="icu",SIM=null,PEND=null;const charts={},GX={};
 
 const riskCls=r=>r==null?"none":r>=S.threshold?"bad":r>=S.threshold/2?"warn":"ok";
 const pct=r=>r==null?"--":(r*100).toFixed(r<.1?1:0)+"%";
@@ -202,9 +236,13 @@ function due(p){
 }
 function renderBeds(){
   const rank={bad:0,warn:1,ok:2};
-  const ps=[...S.patients].sort((a,b)=>rank[status(a)]-rank[status(b)]||(b.score?.risk??0)-(a.score?.risk??0));
+  const all=[...S.patients].sort((a,b)=>rank[status(a)]-rank[status(b)]||(b.score?.risk??0)-(a.score?.risk??0));
+  const unit=p=>p.mode==="ward"?"ward":"icu",ps=all.filter(p=>unit(p)===TAB);
   const n={bad:0,warn:0,ok:0};ps.forEach(p=>n[status(p)]++);
-  $("bedCount").textContent=ps.length?`${ps.length} ор`:"";
+  const tc=u=>{const xs=all.filter(p=>unit(p)===u),b=xs.filter(p=>status(p)==="bad").length;return`${xs.length}${b?` · <span class="t-bad">${b}</span>`:""}`};
+  $("tabs").innerHTML=`<button class="tab${TAB==="icu"?" on":""}" data-tab="icu"><i data-lucide="monitor"></i>ЭМТ · монитор<span class="n">${tc("icu")}</span></button>
+    <button class="tab${TAB==="ward"?" on":""}" data-tab="ward"><i data-lucide="clipboard-pen"></i>Тасаг · гараар<span class="n">${tc("ward")}</span></button>`;
+  $("bedCount").textContent=all.length?`${all.length} өвчтөн`:"";
   $("summary").innerHTML=ps.length?`<span class="tag bad">Анхаарах ${n.bad}</span><span class="tag warn">Ажиглах ${n.warn}</span><span class="tag ok">Тогтвортой ${n.ok}</span>`:"";
   $("beds").innerHTML=ps.length?ps.map(p=>{const s=p.score,st=status(p),rc=riskCls(s?.risk),l=s?LVL[s.level]:null;
     return`<button class="bed s-${st}${p.pid===sel?" sel":""}" data-pid="${esc(p.pid)}">
@@ -213,8 +251,8 @@ function renderBeds(){
       <span class="meta">${due(p)}${p.open_alerts?`<span class="al-n"><i data-lucide="triangle-alert"></i>${p.open_alerts}</span>`:""}</span></span>
     <span>${spark(p.risk_hist||[],84,30,css(rc==="bad"?"--bad":rc==="warn"?"--warn":"--acc"),S.threshold)}</span>
     <span class="rk"><span class="num t-${rc}">${pct(s?.risk)}</span><span class="tag ${l?l[1]:"none"}">N ${s?esc(s.news2):"–"}</span></span></button>`}).join("")
-    :`<div class="empty"><i data-lucide="monitor-off"></i>Өвчтөн алга. Mock мониторыг ажиллуулна уу.</div>`;
-  if(!$("dlg").open)$("fPid").innerHTML=ps.map(p=>`<option value="${esc(p.pid)}">${esc(p.bed)} · ${esc(p.pid)} (${p.mode==="ward"?"тасаг":"ЭМТ"})</option>`).join("");
+    :`<div class="empty"><i data-lucide="${TAB==="icu"?"monitor-off":"clipboard-x"}"></i>${TAB==="icu"?"ЭМТ-д":"Тасагт"} өвчтөн алга.${SIM?.enabled&&!CLOUD?" «Хүлээн авах» товчоор өвчтөн нэмнэ үү.":""}</div>`;
+  if(!$("dlg").open)$("fPid").innerHTML=all.map(p=>`<option value="${esc(p.pid)}">${esc(p.bed)} · ${esc(p.pid)} (${p.mode==="ward"?"тасаг":"ЭМТ"})</option>`).join("");
   icons();
 }
 async function renderAlerts(){
@@ -313,7 +351,8 @@ async function renderDetail(){
   $("detail").innerHTML=`<section class="panel hero"><div><h1>${esc(p.bed||"")} <span class="src" style="font-size:14px;font-weight:500">${esc(sel)}</span></h1>
     <div class="chips"><span class="chip"><i data-lucide="${p.mode==="ward"?"clipboard-pen":"monitor"}"></i>${p.mode==="ward"?"Энгийн тасаг · 2 цаг тутам":"ЭМТ · монитор"}</span>
     ${p.age!=null?`<span class="chip"><i data-lucide="user"></i>${esc(Math.round(p.age))} нас${p.gender!=null?", "+(p.gender===1?"эр":"эм"):""}</span>`:""}
-    ${p.mode==="ward"&&p.next_due?`<span class="chip"><i data-lucide="clock"></i>Дараагийн хэмжилт ${hm(new Date(p.next_due))}</span>`:""}</div></div>
+    ${p.mode==="ward"&&p.next_due?`<span class="chip"><i data-lucide="clock"></i>Дараагийн хэмжилт ${hm(new Date(p.next_due))}</span>`:""}
+    ${SIM?.enabled&&!CLOUD?`<button class="sm" data-dis="${esc(sel)}"><i data-lucide="log-out"></i>Гаргах</button>`:""}</div></div>
     <div class="readouts"><div class="ro-box ${rc==="bad"?"bad":rc==="warn"?"warn":""}"><div class="k">Сепсисийн эрсдэл (ML)</div><div class="v num t-${rc}">${pct(s?.risk)}</div>
       <div class="d">${dl==null?"босго "+pct(S.threshold):`<i data-lucide="${dl>=0?"trending-up":"trending-down"}"></i>${dl>=0?"+":""}${dl.toFixed(1)} пункт / 6ц`}</div></div>
     <div class="ro-box ${lv&&lv[1]!=="ok"?lv[1]:""}"><div class="k">NEWS2</div><div class="v num t-${lv?lv[1]:"none"}">${s?esc(s.news2):"–"}</div><div class="d">${s?(s.level==="none"?"Эрсдэлгүй":lv[0]+" эрсдэл"):""}</div></div></div></section>
@@ -362,7 +401,9 @@ async function refresh(){
   noteClock(S.clock);
   $("clock").textContent=fmt(S.clock);
   if(sel&&!S.patients.some(p=>p.pid===sel))sel=null;
-  if(!sel&&S.patients.length)sel=S.patients[0].pid;
+  if(PEND&&S.patients.some(p=>p.pid===PEND)){sel=PEND;PEND=null}
+  if(sel){const p=S.patients.find(x=>x.pid===sel);if(p)TAB=p.mode==="ward"?"ward":"icu"}
+  if(!sel){const p=S.patients.find(x=>(x.mode==="ward"?"ward":"icu")===TAB)||S.patients[0];if(p){sel=p.pid;TAB=p.mode==="ward"?"ward":"icu"}}
   renderBeds();await renderAlerts();await renderDetail();
 }
 let pend=null;const soon=()=>{clearTimeout(pend);pend=setTimeout(refresh,300)};
@@ -373,6 +414,12 @@ function connect(){
 document.addEventListener("pointerdown",e=>{const b=e.target.closest("button[data-pid]");if(b&&e.button===0){sel=b.dataset.pid;renderBeds();renderDetail()}});
 document.addEventListener("click",async e=>{
   if(e.target.closest("#btnGx")){runGx();return}
+  const t=e.target.closest("[data-tab]");if(t){TAB=t.dataset.tab;const p=S.patients.find(x=>(x.mode==="ward"?"ward":"icu")===TAB);sel=p?p.pid:null;renderBeds();if(sel)renderDetail();else $("detail").innerHTML='<div class="panel empty">Энэ хэсэгт өвчтөн алга.</div>';return}
+  const ds=e.target.closest("[data-dis]");if(ds){if(!confirm(`${ds.dataset.dis} өвчтөнийг гаргах уу? Ор суллагдана.`))return;
+    const r=await fetch("/api/sim/discharge/"+encodeURIComponent(ds.dataset.dis),{method:"POST"});toast(r.ok?"Гаргалаа":"Гаргаж чадсангүй");sel=null;setTimeout(soon,800);return}
+  const ad=e.target.closest("[data-admit]");if(ad){admit(ad.dataset.admit,ad);return}
+  const so=e.target.closest("[data-sort]");if(so){CQ.desc=CQ.sort===so.dataset.sort?!CQ.desc:false;CQ.sort=so.dataset.sort;CQ.page=0;loadCat();return}
+  const up=e.target.closest("[data-unit]");if(up){CQ.unit=up.dataset.unit;renderUnits();loadCat();return}
   const b=e.target.closest("[data-pid]");if(b){e.preventDefault();sel=b.dataset.pid;renderBeds();renderDetail();return}
   const a=e.target.closest("[data-ack]");if(a){await API.ack(a.dataset.ack);soon()}
 });
@@ -388,6 +435,34 @@ $("frm").addEventListener("submit",async e=>{e.preventDefault();
   $("dlg").close();$("frm").reset();sel=body.pid;await refresh();
   const p=S.patients.find(x=>x.pid===sel);toast(`Хадгаллаа. NEWS2 = ${p?.score?.news2??"-"}, эрсдэл ${pct(p?.score?.risk)}`);
 });
+// ---- admission (simulator): browse hospital-B patients and admit one to a free bed ----
+const CQ={sort:"pid",desc:false,page:0,size:50,unit:"icu"};
+const UN={icu:"ЭМТ",ward:"Тасаг"};
+function renderUnits(){const u=SIM?.units||{};
+  $("unitPick").innerHTML="Хаана хүлээн авах:"+Object.keys(UN).map(k=>{const f=(u[k]?.beds||0)-(u[k]?.used||0);
+    return`<button type="button" class="tab${CQ.unit===k?" on":""}" style="flex:0 0 auto" data-unit="${k}"><i data-lucide="${k==="icu"?"monitor":"clipboard-pen"}"></i>${UN[k]} <span class="n">сул ${f}/${u[k]?.beds||0}</span></button>`}).join("");icons()}
+async function loadCat(){
+  const v=id=>$(id).value.trim(),prm=new URLSearchParams({sort:CQ.sort,desc:CQ.desc,page:CQ.page,size:CQ.size});
+  for(const[k,id]of[["q","cQ"],["sex","cSex"],["age_min","cAgeMin"],["age_max","cAgeMax"],["h_min","cHMin"],["h_max","cHMax"],["septic","cSep"]])if(v(id)!=="")prm.set(k,v(id));
+  const r=await(await fetch("/api/sim/catalog?"+prm)).json(),full=(SIM?.units?.[CQ.unit]?.used||0)>=(SIM?.units?.[CQ.unit]?.beds||0);
+  const st={icu:"ЭМТ-д хэвтэж буй",ward:"Тасагт хэвтэж буй",done:"гарсан"};
+  $("catBody").innerHTML=r.rows.map(x=>`<tr><td class="num">${esc(x.pid)}</td><td class="r num">${x.age}</td><td>${esc(x.sex)}</td><td class="r num">${x.hours} ц</td>
+    <td>${x.septic?'<span class="tag bad">тийм</span>':'<span class="tag none">үгүй</span>'}</td><td class="src">${st[x.state]||""}</td>
+    <td class="r"><button type="button" class="sm pri" data-admit="${esc(x.pid)}" ${x.state||full?"disabled":""}><i data-lucide="user-plus"></i>${UN[CQ.unit]}-д авах</button></td></tr>`).join("")
+    ||`<tr><td colspan="7" class="empty">Шүүлтүүрт тохирох өвчтөн алга</td></tr>`;
+  const a=r.total?r.page*r.size+1:0,b=Math.min(r.total,(r.page+1)*r.size);
+  $("catInfo").textContent=`${a.toLocaleString()}–${b.toLocaleString()} / нийт ${r.total.toLocaleString()} өвчтөн`+(full?` · ${UN[CQ.unit]}-д сул ор алга`:"");
+  $("catPrev").disabled=r.page<=0;$("catNext").disabled=b>=r.total;
+  document.querySelectorAll("table.cat th button").forEach(btn=>btn.textContent=btn.textContent.replace(/ [▲▼]$/,"")+(btn.dataset.sort===CQ.sort?(CQ.desc?" ▼":" ▲"):""));icons()}
+async function admit(pid,btn){btn.disabled=true;
+  const r=await fetch("/api/sim/admit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pid,unit:CQ.unit})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){toast(j.detail||"Хүлээн авч чадсангүй");btn.disabled=false;return}
+  toast(`${pid} → ${j.bed} (${UN[CQ.unit]})`);PEND=pid;SIM=await(await fetch("/api/sim")).json();renderUnits();loadCat();setTimeout(soon,1200)}
+$("btnAdmit").onclick=async()=>{SIM=await(await fetch("/api/sim")).json();CQ.unit=TAB;renderUnits();$("adm").showModal();loadCat()};
+$("admClose").onclick=()=>$("adm").close();
+$("catPrev").onclick=()=>{CQ.page--;loadCat()};$("catNext").onclick=()=>{CQ.page++;loadCat()};
+let ct=null;for(const id of["cQ","cSex","cAgeMin","cAgeMax","cHMin","cHMax","cSep"])$(id).addEventListener("input",()=>{clearTimeout(ct);ct=setTimeout(()=>{CQ.page=0;loadCat()},300)});
 const CLOUD=new URLSearchParams(location.search).has("cloud")||document.querySelector('meta[name="sepsight-mode"]').content==="cloud";
 const LOCAL={
   patients:async()=>(await fetch("/api/patients")).json(),
@@ -433,6 +508,7 @@ icons();
       API=cloudApi(window.supabase.createClient(c.url,c.anonKey));}
     catch(e){$("beds").innerHTML=`<div class="empty">Үүлтэй холбогдож чадсангүй: ${esc(e.message||e)}</div>`;return}
   }
+  if(!CLOUD){try{SIM=await(await fetch("/api/sim")).json()}catch(e){SIM=null}$("btnAdmit").hidden=!SIM?.enabled}
   refresh();connect();
 })();
 }
