@@ -49,70 +49,78 @@ html{scroll-padding-top:60px}
 </head>
 <body>
 <main class="band">
-<span class="tab">SepSight · 2026-12-06</span>
+<span class="tab">SepSight · 2026-12-07 · хэрэгжсэн байдлаар</span>
 <h1>Монитор болон сувилагчийн өгөгдлийг нэг гарцаар авч, ML-ээр эрсдэл тооцож, GenAI-гаар тайлбарлана</h1>
-<p class="lead">Эмнэлгийн дотор ажиллах <b>edge гарц</b> нь мониторыг HL7 стандартаар сонсож, өгөгдлийг газар дээр нь хадгална. Тэнд LightGBM загвар ажиллана. Үүлэнд зөвхөн нууцалсан, цагийн хураангуй өгөгдөл гарна. Тэнд сувилагчийн самбар болон тайлбар бичих LLM ажиллана. Бүх хэрэгсэл үнэгүй, нээлттэй эхийнх. Дохио сувилагчид очно.</p>
+<p class="lead">Эмнэлгийн дотор ажиллах <b>edge гарц</b> мониторыг HL7 стандартаар сонсож, сувилагчийн оруулгыг API-аар авна. Өгөгдлийг газар дээр нь хадгалж, LightGBM-ээр эрсдэл, NEWS2-ыг тооцоод, дохио гарахад RAG тайлбар бичүүлнэ. Сувилагчийн самбарыг гарц өөрөө үйлчилнэ. Үүлэнд зөвхөн нэргүй, цагийн хураангуй гарч, эмч алсаас зөвхөн уншиж харна. Бүх хэрэгсэл үнэгүй.</p>
 <nav class="nav scroll">
-<a href="#arch">Архитектур</a><a href="#reality">Монголын бодит байдал</a><a href="#monitor">Монитор интеграц</a><a href="#ml">ML хэсэг</a><a href="#genai">GenAI ба RAG</a><a href="#data">Өгөгдөл</a><a href="#stack">Үнэгүй стек</a><a href="#law">Нууцлал</a><a href="#plan">Төлөвлөгөө</a>
+<a href="#arch">Архитектур</a><a href="#reality">Монголын бодит байдал</a><a href="#monitor">Монитор интеграц</a><a href="#ml">ML хэсэг</a><a href="#ui">Самбар</a><a href="#genai">GenAI ба RAG</a><a href="#data">Өгөгдөл</a><a href="#stack">Үнэгүй стек</a><a href="#law">Нууцлал</a><a href="#plan">Төлөв</a>
 </nav>
 
-<h2 id="arch">Өгөгдөл орноос эмч хүртэл гурван бүсээр дамжина</h2>
+<h2 id="arch">Өгөгдөл орноос сувилагч, эмч хүртэл гурван бүсээр дамжина</h2>
 <figure>
-<svg class="d" viewBox="0 0 1000 600" role="img" aria-label="Эмнэлгийн дотоод сүлжээнд монитор болон mock монитор HL7-аар edge гарц руу өгөгдөл илгээж, гарц нь хадгалж, LightGBM-ээр эрсдэл тооцоод нууцалсан хураангуйг Supabase руу илгээнэ. Supabase-аас сувилагчийн самбар, Telegram, Gemini тайлбарлагч руу дамжина.">
+<svg class="d" viewBox="0 0 1000 640" role="img" aria-label="Эмнэлгийн дотоод сүлжээнд бодит монитор болон өвчтөний симулятор HL7-аар, сувилагч API-аар edge гарц руу өгөгдөл илгээнэ. Гарц хадгалж, LightGBM, NEWS2-оор дохио гаргаж, RAG тайлбарыг Gemini эсвэл Groq-оор бичүүлнэ. Гарц сувилагчийн самбарыг үйлчилж, нэргүй хураангуйг Supabase руу илгээнэ. Эмч GitHub Pages дээрх зөвхөн унших самбараар алсаас харна.">
 <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
 <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d6332a"/></marker></defs>
 <g fill="none" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="5 4">
-<rect x="10" y="30" width="470" height="560" rx="6"/><rect x="510" y="30" width="480" height="370" rx="6"/><rect x="510" y="420" width="480" height="170" rx="6"/></g>
-<g font-size="13" font-weight="600" fill="currentColor"><text x="24" y="52">1. Эмнэлгийн дотоод сүлжээ (edge)</text><text x="524" y="52">2. Үүл: үнэгүй үйлчилгээ</text><text x="524" y="442">3. Хэрэглэгч</text></g>
+<rect x="10" y="30" width="470" height="600" rx="6"/><rect x="510" y="30" width="480" height="400" rx="6"/><rect x="510" y="450" width="480" height="180" rx="6"/></g>
+<g font-size="13" font-weight="600" fill="currentColor"><text x="24" y="52">1. Эмнэлгийн дотоод сүлжээ (edge)</text><text x="524" y="52">2. Үүл: үнэгүй үйлчилгээ</text><text x="524" y="472">3. Хэрэглэгч</text></g>
 <g fill="none" stroke="currentColor" stroke-width="1.4">
-<rect x="28" y="80" width="190" height="62" rx="4"/><rect x="28" y="170" width="190" height="62" rx="4"/><rect x="28" y="260" width="190" height="62" rx="4" stroke-dasharray="4 3"/>
-<rect x="258" y="80" width="204" height="380" rx="4" stroke-width="2"/>
-<rect x="272" y="120" width="176" height="44" rx="3"/><rect x="272" y="182" width="176" height="44" rx="3"/><rect x="272" y="244" width="176" height="44" rx="3"/><rect x="272" y="306" width="176" height="44" rx="3"/><rect x="272" y="368" width="176" height="44" rx="3"/>
-<rect x="528" y="80" width="262" height="300" rx="4" stroke-width="2"/>
-<rect x="542" y="118" width="234" height="40" rx="3"/><rect x="542" y="168" width="234" height="40" rx="3"/><rect x="542" y="218" width="234" height="40" rx="3"/><rect x="542" y="268" width="234" height="40" rx="3"/><rect x="542" y="318" width="234" height="40" rx="3"/>
-<rect x="818" y="80" width="156" height="56" rx="4"/><rect x="818" y="210" width="156" height="56" rx="4"/><rect x="818" y="290" width="156" height="44" rx="4" stroke-dasharray="4 3"/>
-<rect x="528" y="470" width="190" height="90" rx="4"/><rect x="736" y="470" width="120" height="90" rx="4"/><rect x="872" y="470" width="102" height="90" rx="4"/>
+<rect x="28" y="90" width="190" height="56" rx="4"/><rect x="28" y="170" width="190" height="66" rx="4"/><rect x="28" y="260" width="190" height="56" rx="4"/><rect x="28" y="340" width="190" height="56" rx="4" stroke-dasharray="4 3"/>
+<rect x="258" y="80" width="204" height="428" rx="4" stroke-width="2"/>
+<rect x="272" y="116" width="176" height="40" rx="3"/><rect x="272" y="164" width="176" height="40" rx="3"/><rect x="272" y="212" width="176" height="40" rx="3"/><rect x="272" y="260" width="176" height="40" rx="3"/><rect x="272" y="308" width="176" height="40" rx="3"/>
+<rect x="272" y="356" width="176" height="40" rx="3" stroke="#d6332a" stroke-width="2"/><rect x="272" y="404" width="176" height="40" rx="3"/><rect x="272" y="452" width="176" height="40" rx="3"/>
+<rect x="528" y="80" width="262" height="196" rx="4" stroke-width="2"/>
+<rect x="542" y="112" width="234" height="36" rx="3"/><rect x="542" y="154" width="234" height="36" rx="3"/><rect x="542" y="196" width="234" height="36" rx="3"/><rect x="542" y="238" width="234" height="30" rx="3"/>
+<rect x="528" y="300" width="262" height="56" rx="4"/>
+<rect x="818" y="80" width="156" height="50" rx="4" stroke="#d6332a"/><rect x="818" y="146" width="156" height="44" rx="4"/>
+<rect x="818" y="230" width="156" height="126" rx="4" stroke-dasharray="4 3"/>
+<rect x="528" y="490" width="190" height="110" rx="4"/><rect x="736" y="490" width="120" height="110" rx="4"/><rect x="872" y="490" width="102" height="110" rx="4" stroke-dasharray="4 3"/>
 </g>
 <g font-size="12" fill="currentColor" text-anchor="middle">
-<text x="123" y="106" font-weight="600">Бодит монитор</text><text x="123" y="124">Mindray · Nihon Kohden · Comen</text>
-<text x="123" y="196" font-weight="600">Mock монитор</text><text x="123" y="214">B эмнэлгийн өгөгдлөөр</text>
-<text x="123" y="286" font-weight="600">Эмнэлгийн HIS</text><text x="123" y="304">ирээдүйд: лаб, ADT</text>
-<text x="360" y="102" font-weight="600">Edge гарц (Python)</text>
-<text x="360" y="139">MLLP сонсогч</text><text x="360" y="155" font-size="11">HL7 v2 ORU^R01 · ACK</text>
-<text x="360" y="201">SQLite буфер</text><text x="360" y="217" font-size="11">минут тутам, офлайн үед ч</text>
-<text x="360" y="263">Цагийн шинж</text><text x="360" y="279" font-size="11">features.py (ижил код)</text>
-<text x="360" y="325">LightGBM + SHAP</text><text x="360" y="341" font-size="11">эцсийн загвар (Cap48)</text>
-<text x="360" y="387">Дохионы логик + NEWS2</text><text x="360" y="403" font-size="11">босго · 12ц · хоцролт</text>
+<text x="123" y="114" font-weight="600">Бодит монитор (ЭМТ)</text><text x="123" y="132">Mindray · Nihon Kohden · Comen</text>
+<text x="123" y="192" font-weight="600">Өвчтөний симулятор</text><text x="123" y="210">B эмнэлгийн 20,000 өвчтөн</text><text x="123" y="226" font-size="11">ЭМТ: HL7 · тасаг: оруулга</text>
+<text x="123" y="284" font-weight="600">Сувилагчийн оруулга</text><text x="123" y="302">тасаг · 2 цаг тутам</text>
+<text x="123" y="364" font-weight="600">Эмнэлгийн HIS</text><text x="123" y="382">дараа: лаб, ADT</text>
+<text x="360" y="102" font-weight="600">Edge гарц (Python · FastAPI)</text>
+<text x="360" y="133">MLLP сонсогч</text><text x="360" y="149" font-size="11">HL7 v2.6 ADT · ORU^R01 · ACK</text>
+<text x="360" y="181">SQLite</text><text x="360" y="197" font-size="11">obs · scores · alerts · hl7_log</text>
+<text x="360" y="229">Цагийн шинж</text><text x="360" y="245" font-size="11">features.py (сургалттай ижил код)</text>
+<text x="360" y="277">LightGBM ×2 + SHAP</text><text x="360" y="293" font-size="11">Cap48 · босго 0.098 · 12ц</text>
+<text x="360" y="325">NEWS2 · хоцролт · дохио</text><text x="360" y="341" font-size="11">эмнэлгийн NEWS хүснэгтээр</text>
+<text x="360" y="373" fill="#d6332a">RAG тайлбарлагч</text><text x="360" y="389" font-size="11" fill="#d6332a">TF-IDF сан · кодын шалгагч</text>
+<text x="360" y="421">Сувилагчийн самбар</text><text x="360" y="437" font-size="11">вэб · SSE шууд шинэчлэл</text>
+<text x="360" y="469">Outbox синк</text><text x="360" y="485" font-size="11">нэргүй хураангуй · HTTPS</text>
 <text x="659" y="102" font-weight="600">Supabase (Postgres)</text>
-<text x="659" y="143">Цагийн үзүүлэлт · эрсдэл · дохио</text>
-<text x="659" y="193">Realtime: самбарыг шууд шинэчилнэ</text>
-<text x="659" y="243">pgvector: удирдамжийн хэсгүүд</text>
-<text x="659" y="293" fill="#d6332a">Edge Function: explain-alert</text>
-<text x="659" y="343">pg_cron: ээлжийн тайлан</text>
-<text x="896" y="104" font-weight="600">GitHub Actions</text><text x="896" y="122">keep-alive · дахин сургах</text>
-<text x="896" y="234" font-weight="600">Gemini Flash-Lite</text><text x="896" y="252">үнэгүй API</text>
-<text x="896" y="317">Groq (нөөц)</text>
-<text x="623" y="505" font-weight="600">Сувилагчийн самбар</text><text x="623" y="523">React · Vercel</text><text x="623" y="541">эрсдэл · SHAP · тайлбар</text>
-<text x="796" y="505" font-weight="600">Сувилагч</text><text x="796" y="523">гараар оруулах</text><text x="796" y="541">2 цаг тутам</text>
-<text x="923" y="505" font-weight="600">Telegram</text><text x="923" y="523">нэргүй</text><text x="923" y="541">мэдэгдэл</text>
+<text x="659" y="135">patients · vitals_hourly · scores</text>
+<text x="659" y="177">alerts · explanations · meta</text>
+<text x="659" y="219">Realtime: шууд түлхэлт</text>
+<text x="659" y="258">RLS: гаднаас зөвхөн унших</text>
+<text x="659" y="324" font-weight="600">GitHub Pages</text><text x="659" y="342">үүлэн самбар · зөвхөн унших</text>
+<text x="896" y="102" font-weight="600" fill="#d6332a">Gemini Flash-Lite</text><text x="896" y="119">үндсэн LLM</text>
+<text x="896" y="166" font-weight="600">Groq (нөөц)</text><text x="896" y="182" font-size="11">gpt-oss-120b</text>
+<text x="896" y="254" font-weight="600">Render (демо)</text><text x="896" y="274">гарцыг контейнерээр</text><text x="896" y="290">үүлэнд байршуулсан</text><text x="896" y="310">гарц + симулятор</text><text x="896" y="330">1 цаг = 30 сек</text>
+<text x="623" y="516" font-weight="600">Сувилагч</text><text x="623" y="536">эмнэлгийн доторх самбар</text><text x="623" y="554">дохио · оруулга</text><text x="623" y="572">хүлээн авах · түүх</text>
+<text x="796" y="516" font-weight="600">Эмч</text><text x="796" y="536">алсаас</text><text x="796" y="554">зөвхөн унших</text>
+<text x="923" y="516" font-weight="600">Telegram</text><text x="923" y="536">дараа</text><text x="923" y="554">нэргүй</text><text x="923" y="572">мэдэгдэл</text>
 </g>
 <g stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)">
-<path d="M218 111H270"/><path d="M218 201H244V150H270"/><path d="M218 291H240V266H270" stroke-dasharray="4 3"/>
-<path d="M360 164V180"/><path d="M360 226V242"/><path d="M360 288V304"/><path d="M360 350V366"/>
-<path d="M462 390H500V138H540" marker-start="url(#ar)"/>
-<path d="M776 288H800V238H816"/><path d="M896 266V288" stroke-dasharray="4 3"/>
-<path d="M818 108H778"/>
-<path d="M600 380V468"/><path d="M796 470V420H700V382"/><path d="M760 380V400H923V468"/>
+<path d="M218 118H240V132H270"/><path d="M218 190H246V142H270"/><path d="M218 288H252V190H270"/><path d="M218 368H262V200H270" stroke-dasharray="4 3"/>
+<path d="M360 204V210"/><path d="M360 252V258"/><path d="M360 300V306"/><path d="M360 348V354"/>
+<path d="M448 472H498V252H540"/>
+<path d="M659 276V298"/><path d="M700 356V420H796V488"/>
+<path d="M896 130V144" stroke-dasharray="4 3"/>
+<path d="M448 424H488V545H526"/><path d="M526 575H480V436H450"/>
 </g>
-<g font-size="11" fill="currentColor"><text x="222" y="74">HL7·MLLP</text><text x="466" y="382">HTTPS</text>
-<text x="606" y="413">Realtime</text><text x="804" y="414">оруулга</text><text x="868" y="396">дохио</text></g>
+<path d="M448 376H492V66H880V78" stroke="#d6332a" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>
+<g font-size="11" fill="currentColor"><text x="221" y="113">HL7</text><text x="221" y="283">API</text><text x="502" y="400">HTTPS</text>
+<text x="540" y="77" fill="#d6332a" font-size="10">нэргүй SHAP хураангуй → JSON тайлбар</text><text x="706" y="414">Realtime</text><text x="490" y="560">LAN</text></g>
 </svg>
-<figcaption>Тасархай шугам нь ирээдүйн эсвэл нөөц холбоог заана. Улаан нь дохио тайлбарлах GenAI зам: LLM руу зөвхөн SHAP хураангуй очно. Гарц Supabase руу цаг тутам HTTPS-ээр илгээж, сувилагчийн гараар оруулсан утгыг Realtime-аар буцааж авна. Өвчтөний нэр, регистр эмнэлгээс гарахгүй. Үүлэнд нууцалсан ID, нас, цагийн хураангуй л гарна.</figcaption>
+<figcaption>Улаан нь GenAI зам: LLM руу зөвхөн нэргүй ID, насны бүлэг, SHAP хураангуй очно. Gemini ажиллахгүй бол Groq, аль аль нь унавал кодын загвар текст гарна. Тасархай нь дараа хийх эсвэл демод зориулсан хэсэг. Өвчтөний симулятор нь бодит төхөөрөмжтэй яг ижил замаар (ЭМТ: HL7/MLLP, тасаг: сувилагчийн API) өгөгдөл оруулна.</figcaption>
 </figure>
 <div class="grid">
-<div class="panel"><b>Яагаад ML-ийг edge дээр ажиллуулах вэ?</b><br>LightGBM жижиг, CPU дээр миллисекундэд ажилладаг. Интернэт тасарсан ч дохио ажиллана. Хувийн мэдээллийн хуулийн дагуу түүхий өгөгдөл эмнэлэгт үлдэнэ. Үнэгүй backend сервер унтдаг асуудал ч гарахгүй.</div>
-<div class="panel"><b>Яагаад Supabase вэ?</b><br>Нэг үнэгүй төсөлд Postgres, Realtime, Auth, pgvector, Edge Function, cron бүгд багтана. Нээлттэй эх тул бодит хэрэглээнд Монгол дахь сервер дээр өөрсдөө байршуулж болно.</div>
-<div class="panel"><b>Демо дээр</b><br>Edge гарц ба mock монитор зөөврийн компьютер дээр ажиллана. Самбар Vercel, өгөгдөл Supabase дээр байна. Mock монитор B эмнэлгийн (сургалтад ороогүй) өвчтөнүүдийг хурдасгаж дахин тоглуулна: 1 цаг = 10 секунд.</div>
+<div class="panel"><b>Яагаад ML-ийг edge дээр ажиллуулах вэ?</b><br>LightGBM жижиг, CPU дээр миллисекундэд ажилладаг. Интернэт тасарсан ч дохио, самбар ажиллана. Түүхий өгөгдөл эмнэлэгт үлдэнэ. Сургалт ба ашиглалтын тооцоо ижил гэдгийг тест баталсан: 743 онооны хамгийн их зөрүү 4.5e-08.</div>
+<div class="panel"><b>Яагаад Supabase вэ?</b><br>Үнэгүй төсөлд Postgres, Realtime, RLS бүгд багтана. Гарц service түлхүүрээр бичнэ, вэб зөвхөн anon түлхүүрээр уншина. Интернэт тасарвал outbox-д хуримтлуулж, сэргэхэд илгээнэ. Нээлттэй эх тул Монгол дахь сервер дээр өөрсдөө байршуулж болно.</div>
+<div class="panel"><b>Демо дээр</b><br>Гарц болон симулятор зөөврийн компьютер дээр (1 цаг = 10 сек), эсвэл Render-ийн үнэгүй контейнерт (1 цаг = 30 сек) ажиллана. Сувилагч "Хүлээн авах" цонхоор B эмнэлгийн (сургалтад ороогүй) өвчтөнийг сонгож ЭМТ эсвэл тасагт оруулна. Эмчийн алсын харагдац GitHub Pages дээр.</div>
 </div>
 
 <h2 id="reality">Монголд хоёр өөр өгөгдлийн урсгал бий, систем хоёуланг нь хүлээн авна</h2>
@@ -130,15 +138,15 @@ html{scroll-padding-top:60px}
 <div class="panel"><b>Монголын нөхцөлд хамгийн хялбар, хамгийн хэрэгтэй автоматжуулалт: хоцорсон хэмжилтийн сануулга.</b> Хуудасны өөрийнх нь дүрмээр NEWS 1–4 бол 4–6 цаг тутам, 5–6 эсвэл нэг үзүүлэлт 3 бол цаг тутам хянах ёстой. Систем дараагийн хэмжилтийн хугацааг тооцож, хоцорвол сувилагчид сануулна. Энэ нь ML-гүйгээр ч ашигтай, эрсдэл багатай.</div>
 
 <h2 id="monitor">Монитор интеграц: нэг HL7 сонсогч, үйлдвэрлэгч бүрт тохиргоо</h2>
-<p>Гурван үйлдвэрлэгч бүгд HL7 v2-оор өгөгдөл гаргах замтай. Тиймээс бид <b>IHE PCD-01</b> профайлын <code>ORU^R01</code> мессежийг MLLP/TCP-ээр хүлээн авах нэг сонсогч бичнэ. Mock монитор яг ижил мессеж илгээнэ. Бодит монитор холбоход код бичих бус IP/порт, кодын хүснэгт тохируулах л үлдэнэ.</p>
+<p>Гурван үйлдвэрлэгч бүгд HL7 v2-оор өгөгдөл гаргах замтай. Тиймээс гарц <b>IHE PCD-01</b> профайлын <code>ORU^R01</code> (утга) болон <code>ADT^A01/A03</code> (хүлээн авах, гаргах) мессежийг MLLP/TCP-ээр хүлээн авч ACK буцаана. Симулятор яг ижил мессеж илгээнэ. Бодит монитор холбоход код бичих бус IP/порт, кодын хүснэгт тохируулах л үлдэнэ.</p>
 <table class="stack"><thead><tr><th>Монитор</th><th>Олон нийтэд нээлттэй эх сурвалжид байгаа зам</th><th>Тодруулах зүйл</th></tr></thead><tbody>
 <tr><td>Mindray ePM12</td><td>Ор дээрх монитороос шууд HL7 гаралт, эсвэл <b>eGateway</b> (HL7 2.1–2.6, IHE PCD, "unsolicited client" горим). <a href="https://www.mindray.com/in/products/it-products/egateway/">eGateway</a></td><td>Порт, илгээх давтамж, параметрийн жагсаалт нийтлэгдээгүй. Mindray-ийн HL7 мэргэжилтэн тохируулдаг.</td></tr>
 <tr><td>Nihon Kohden</td><td>Төв станц CNS-6201 болон <b>NK HL7 Gateway</b>-ээр TCP/IP HL7 (IHE Connectathon 2012-д шалгагдсан). Ор дээрх монитор шууд биш, гарцаар дамжина.</td><td>Олон нийтэд нээлттэй тодорхойлолт олдсонгүй. Эмнэлэгт гарц байгаа эсэхийг шалгах.</td></tr>
 <tr><td>Comen C80 / K12</td><td>Ижил брэндийн өөр загварын гарын авлагад "HL7 V2.6 эсвэл Comen протокол", монитор дээрх HL7 тохиргоо (IP, порт, давтамж), eCenter-Gateway гэж бичсэн.</td><td>C80/K12-ийн HL7 тодорхойлолт олдсонгүй. Тухайн загварын гарын авлагаас шалгах.</td></tr>
 </tbody></table>
-<p class="mut">Эмнэлгийн HL7 тохиргоо авах боломжгүй тул демо зөвхөн mock мониторыг ашиглана. Сонсогч олон улсын PCD-01 стандартаар бичигдсэн тул бодит монитор холбоход порт, OBX кодын хүснэгт тохируулах л үлдэнэ.</p>
-<h3>Mock мониторын илгээх мессеж (жишээ)</h3>
-<pre>MSH|^~\&amp;|MOCK_MONITOR|HOSP_B|SEPSIGHT|EDGE|20261206140000||ORU^R01^ORU_R01|00001|P|2.6|||AL|NE
+<p class="mut">Эмнэлгийн HL7 тохиргоо авах боломжгүй тул демо зөвхөн симуляторыг ашиглана. Сонсогч олон улсын PCD-01 стандартаар бичигдсэн тул бодит монитор холбоход порт, OBX кодын хүснэгт тохируулах л үлдэнэ.</p>
+<h3>Симуляторын илгээх мессеж (жишээ)</h3>
+<pre>MSH|^~\&amp;|SEPSIGHT_SIM|HOSP_B|SEPSIGHT|EDGE|20261206140000||ORU^R01^ORU_R01|00001|P|2.6|||AL|NE
 PID|||p100123^^^HOSP_B^PI
 PV1||I|ICU^^BED05
 OBR|1|||182777000^monitoring of patient^SCT|||20261206140000
@@ -150,23 +158,39 @@ OBX|4|NM|150021^MDC_PRESS_BLD_NONINV_SYS^MDC|1.0.0.4|94|266016^MDC_DIM_MMHG^MDC|
 <tr><td>HR</td><td class="n">147842</td><td>8867-4</td></tr><tr><td>Resp</td><td class="n">151562</td><td>9279-1</td></tr>
 <tr><td>O2Sat</td><td class="n">150456</td><td>2708-6 (59408-5)</td></tr><tr><td>SBP / DBP / MAP</td><td class="n">150021 / 150022 / 150023</td><td>8480-6 / 8462-4 / 8478-0</td></tr>
 <tr><td>Temp</td><td>үйлдвэрлэгчийн тодорхойлолтоос</td><td>8310-5</td></tr></tbody></table>
-<p>Хэрэгсэл: <code>hl7</code> (python-hl7, asyncio MLLP сервер) эсвэл <code>hl7apy</code>. Олон эх үүсвэр чиглүүлэх шаардлага гарвал Mirth-ийн нээлттэй салбар <b>Open Integration Engine</b> (MPL-2.0)-ийг урд нь тавьж болно. Mirth Connect 4.6-аас хойш хаалттай болсон.</p>
+<p>Хэрэгжүүлэлт: өөрсдийн бичсэн жижиг HL7 задлагч ба asyncio MLLP сервер (<code>app/hl7.py</code>, <code>app/codes.py</code>). Олон эх үүсвэр чиглүүлэх шаардлага гарвал Mirth-ийн нээлттэй салбар <b>Open Integration Engine</b> (MPL-2.0)-ийг урд нь тавьж болно. Mirth Connect 4.6-аас хойш хаалттай болсон.</p>
 
 <h2 id="ml">ML хэсэг: эрсдэлийг уламжлалт ML тооцоолж, GenAI зөвхөн тайлбарлана</h2>
 <ul>
-<li><b>Эрсдэлийн оноо:</b> LightGBM. Edge гарц цаг бүр, эсвэл сувилагч шинэ утга оруулах бүрт өвчтөний сүүлийн 48 цагийн өгөгдлөөс шинж тооцно. Сургалтын <code>features.py</code>-г шууд дуудна. Сургалт ба ашиглалтын код ижил байх нь алдааны гол эх үүсвэрийг хаадаг.</li>
-<li><b>Шалтгаан:</b> LightGBM-ийн SHAP (<code>pred_contrib</code>). Цаг бүрийн гол 5 шинжийг хадгалж, самбар болон LLM-д дамжуулна.</li>
-<li><b>Дохио:</b> босго нь A эмнэлгийн өгөгдлөөс сонгогдсон (0.098). 12 цагийн давталтгүй хугацаатай. NEWS2-ын шат зэрэгцэн харагдана.</li>
-<li><b>Шударга хязгаарлалт:</b> загвар АНУ-ын ЭМТ-ийн өгөгдөл дээр сурсан. Эмнэлэг солигдоход босго шилждэггүй. Манай туршилтад зорилтот эмнэлгийн 5,000 өвчтөн нэмэхэд цэвэр цагийн AUROC 0.748 → 0.804 болсон. Иймээс системд эмчийн санал болон эцсийн оношийг хадгалж, <b>орон нутгийн өгөгдлөөр дахин сургах</b> зам тавьсан.</li>
+<li><b>Эрсдэлийн оноо:</b> LightGBM ×2 (Cap48), дундаж. Гарц цаг бүр, эсвэл сувилагч шинэ утга оруулах бүрт өвчтөний түүхээс шинж тооцно. Сургалтын <code>features.py</code>-г шууд дуудна. Оноо нь "дараагийн 6 цагт сепсисийн шалгуур хангагдах магадлал".</li>
+<li><b>Гүйцэтгэл:</b> сургалтад ороогүй B эмнэлэг дээр AUROC 0.805 (цаг тутам), 2 цаг тутмын амин үзүүлэлт + 72 цагийн лабтай 0.780. Нэг загвар хоёр урсгалд.</li>
+<li><b>Шалтгаан:</b> LightGBM-ийн SHAP (<code>pred_contrib</code>). Цаг бүрийн гол шинжүүдийг хадгалж, самбар болон LLM-д дамжуулна.</li>
+<li><b>Дохио:</b> босго A эмнэлгийн өгөгдлөөс сонгогдсон (0.098), 12 цагийн давталтгүй хугацаатай. NEWS2-ын дохио түвшин өсөхөд гарна (4 цагт нэг түвшинг давтахгүй). Тасагт 2 цагийн хэмжилт хоцровол сануулна.</li>
+<li><b>6 цагийн таамаг:</b> эрсдэлийн графикт дараагийн 6 цагийн 80% хүрээг зурна. B эмнэлгийн 10,000 өвчтөн дээр шалгахад бодит эрсдэл 80.0% тохиолдолд хүрээнд орсон. Чиг үргэлжлүүлэх арга "одоогийн түвшиндээ үлдэнэ"-гээс муу гарсан тул төв шугам тэгш (<code>scripts/forecast_backtest.py</code>).</li>
+<li><b>Шударга хязгаарлалт:</b> загвар АНУ-ын ЭМТ-ийн өгөгдөл дээр сурсан, оноо калибровкгүй. Зорилтот эмнэлгийн 5,000 өвчтөн нэмэхэд цэвэр цагийн AUROC 0.748 → 0.804 болсон тул орон нутгийн өгөгдлөөр дахин сургах зам хэрэгтэй.</li>
 </ul>
 
-<h2 id="genai">GenAI гурван газар ажиллана, гол нь дохиог тайлбарлах RAG</h2>
-<table class="stack"><thead><tr><th>Хэрэглээ</th><th>Юу хийх</th><th>Хэзээ</th><th>Эрсдэл</th></tr></thead><tbody>
-<tr><td><b>1. Дохионы тайлбар (RAG)</b></td><td>"Яагаад энэ өвчтөнд дохио гарав?" Өгөгдөл, удирдамжид тулгуурлан монгол хэлээр 3–5 өгүүлбэр бичиж, эх сурвалжаа заана.</td><td>Дохио бүрт нэг удаа, хадгалж дахин ашиглана</td><td>Дунд: шалгагч кодоор хамгаална</td></tr>
-<tr><td><b>2. Ээлжийн тайлан</b></td><td>08:00 ба 20:00-д өвчтөн бүрийн 12 цагийн чиг хандлагыг ISBAR хэлбэрээр товчилно.</td><td>pg_cron автомат</td><td>Бага</td></tr>
-<tr><td>3. Асуулт-хариулт агент (нэмэлт)</td><td>Сувилагч "14 цагт эрсдэл яагаад өссөн бэ?" гэж асуухад LLM зөвхөн унших эрхтэй хэрэгслээр хариулна: <code>get_vitals</code>, <code>get_shap</code>, <code>search_guidelines</code>.</td><td>Хүсэлтээр</td><td>Дунд: зөвхөн унших эрх</td></tr>
+<h2 id="ui">Сувилагчийн самбар: эрсдэлийн чиг хамгийн дээр</h2>
+<div class="grid">
+<div class="panel"><b>Ор</b><ul>
+<li>ЭМТ (монитор) ба Тасаг (гараар) гэсэн 2 таб, эрсдэлээр эрэмбэлсэн ор, эрсдэлийн жижиг график, NEWS2, хоцролт.</li>
+<li>"Хүлээн авах": B эмнэлгийн 20,000 өвчтөний шүүлтүүртэй хүснэгт, нэг оронд нэг өвчтөн (6 + 6 ор).</li></ul></div>
+<div class="panel"><b>Өвчтөн</b><ul>
+<li>Эрсдэлийн чиг (12 цаг: сүүлийн 6 + дараагийн 6 цагийн 80% хүрээ), NEWS2 баганат график: хоёулаа бүтэн өргөнөөр, дээр.</li>
+<li>GenAI тайлбар, амин үзүүлэлтийн картууд (ABCDE, хэвийн бүс, NEWS дэд оноо), SHAP, дохионы түүх.</li></ul></div>
+<div class="panel"><b>Ажлын урсгал</b><ul>
+<li>"Хэмжилт оруулах": амин үзүүлэлт, ухаан санаа (AVPU), нэмэлт хүчилтөрөгч (+2).</li>
+<li>"Түүх": хэвтсэн хугацааг цаг цагаар дахин үзэх (гулсуур, 1/2/4 ц/сек).</li>
+<li>Дохиог "танилцсан" болгох, өвчтөнийг гаргах.</li></ul></div>
+</div>
+
+<h2 id="genai">GenAI: дохио бүрийг тайлбарлах RAG (хэрэгжсэн), бусад нь дараа</h2>
+<table class="stack"><thead><tr><th>Хэрэглээ</th><th>Юу хийх</th><th>Хэзээ</th><th>Төлөв</th></tr></thead><tbody>
+<tr><td><b>1. Дохионы тайлбар (RAG)</b></td><td>"Яагаад энэ өвчтөнд дохио гарав?" Өгөгдөл, мэдлэгийн санд тулгуурлан монгол хэлээр товч тайлбар, нотолгоо, эх сурвалж. Хяналтын алхмыг код эмнэлгийн NEWS хүснэгтээс нэмнэ.</td><td>ML дохио бүрт автоматаар (4 сек зайтай), эсвэл товчоор. Өвчтөн-цаг бүрт кэшлэнэ.</td><td>Хэрэгжсэн. Gemini: 12-оос 11 нь шалгалт давсан.</td></tr>
+<tr><td>2. Ээлжийн тайлан</td><td>08:00 ба 20:00-д өвчтөн бүрийн 12 цагийн чиг хандлагыг ISBAR хэлбэрээр товчилно.</td><td>Автомат</td><td>Дараа</td></tr>
+<tr><td>3. Асуулт-хариулт агент</td><td>"14 цагт эрсдэл яагаад өссөн бэ?" гэх асуултад LLM зөвхөн унших хэрэгслээр хариулна.</td><td>Хүсэлтээр</td><td>Дараа</td></tr>
 </tbody></table>
-<p class="mut">Багшид шударгаар хэлэх зүйл: эрсдэл таамаглагч нь GenAI биш, шалгагдсан ML. GenAI тайлбар, хураангуй хийнэ. Хөгжүүлэлтэд Claude Code ашигласнаа мөн дурдана.</p>
+<p class="mut">Багшид шударгаар хэлэх зүйл: эрсдэл таамаглагч нь GenAI биш, шалгагдсан ML. GenAI тайлбар бичнэ. Хөгжүүлэлтэд Claude Code ашигласнаа мөн дурдана.</p>
 
 <figure>
 <svg class="d" viewBox="0 0 1000 230" role="img" aria-label="Дохио гарахад өвчтөний өгөгдөл ба удирдамжийг татаж, нууцалсан prompt-оор LLM-ээс JSON хариу авна. Шалгагч тоо, эшлэл, эмийн нэрийг шалгаж, тэнцвэл харуулна, эс бөгөөс загвар текст харуулна.">
@@ -180,14 +204,14 @@ OBX|4|NM|150021^MDC_PRESS_BLD_NONINV_SYS^MDC|1.0.0.4|94|266016^MDC_DIM_MMHG^MDC|
 <g font-size="12" fill="currentColor" text-anchor="middle">
 <text x="65" y="98" font-weight="600">Дохио</text><text x="65" y="116">эрсдэл ≥ босго</text>
 <text x="230" y="42" font-weight="600">Өвчтөний өгөгдөл (SQL)</text><text x="230" y="60">24ц чиг, SHAP top-5,</text><text x="230" y="76">NEWS2, дутуу утга</text>
-<text x="230" y="138" font-weight="600">Мэдлэгийн сан</text><text x="230" y="156">SHAP шинж → шошго</text><text x="230" y="172">+ TF-IDF хайлт, top-6</text>
+<text x="230" y="138" font-weight="600">Мэдлэгийн сан</text><text x="230" y="156">24 хэсэг · TF-IDF + шошго</text><text x="230" y="172">+ NEWS хүснэгт, top-3 шинж</text>
 <text x="410" y="98" font-weight="600">Prompt</text><text x="410" y="116">ID, нэргүй</text>
-<text x="580" y="98" font-weight="600">LLM</text><text x="580" y="116">JSON бүтэцтэй хариу</text>
-<text x="750" y="94" font-weight="600">Шалгагч (код)</text><text x="750" y="110">тоо · эшлэл ·</text><text x="750" y="124">эм, тун хориглох</text>
+<text x="580" y="98" font-weight="600">Gemini → Groq</text><text x="580" y="116">JSON бүтэцтэй хариу</text>
+<text x="750" y="94" font-weight="600">Шалгагч (код)</text><text x="750" y="110">тоо · эшлэл · NEWS2</text><text x="750" y="124">түвшин · эм, тун</text>
 <text x="920" y="50" font-weight="600">Тэнцвэл: харуулах</text><text x="920" y="68">эх сурвалжтай</text>
 <text x="920" y="154" font-weight="600">Унавал: загвар</text><text x="920" y="172">LLM-гүй текст</text></g>
 </svg>
-<figcaption>RAG-ийн өгөгдөл хоёр хэсэгтэй. <b>Өвчтөний мониторын өгөгдлийг</b> вектороор биш, SQL-ээр яг тодорхой авна: тоо буруу гарах эрсдэлгүй. <b>Мэдлэгийн санг</b> (24 хэсэг) шошго болон TF-IDF-ээр локалаар хайна. Аюулгүй байдлыг prompt биш, LLM-ийн гаднах код хангана.</figcaption>
+<figcaption>RAG-ийн өгөгдөл хоёр хэсэгтэй (<code>app/rag/</code>). <b>Өвчтөний мониторын өгөгдлийг</b> вектороор биш, SQL-ээр яг тодорхой авна: тоо буруу гарах эрсдэлгүй. <b>Мэдлэгийн санг</b> (24 хэсэг) шошго болон TF-IDF-ээр локалаар хайна. Аюулгүй байдлыг prompt биш, LLM-ийн гаднах код хангана.</figcaption>
 </figure>
 
 <div class="grid">
@@ -206,57 +230,56 @@ OBX|4|NM|150021^MDC_PRESS_BLD_NONINV_SYS^MDC|1.0.0.4|94|266016^MDC_DIM_MMHG^MDC|
 <li>Хариуны тоо бүр prompt-д байсан утгатай таарах ёстой. Эшлэл бүр хайлтаар олдсон хэсэг байх ёстой.</li>
 <li>Эмийн нэр, тун (мг, мл/кг), онош тавьсан үг гарвал хариуг хаяж, загвар текст харуулна.</li>
 <li>Арга хэмжээ санал болгохдоо зөвхөн эмнэлгийн NEWS хүснэгтийн хяналтын шатыг иш татна.</li>
-<li>Сувилагч "хэрэгтэй / хэрэггүй" гэж үнэлнэ. Үнэлгээ дахин сургалт, үнэлгээнд ашиглагдана.</li>
+<li>Хяналтын зааварчилгааг LLM биш код бичнэ. Татгалзсан хариуг аудитад хадгална. Жишээ: Groq эшлэлд "context" гэж бичиж, NEWS2 түвшинг буруу хэлж, "mg" оруулсан тул сувилагчид хүрээгүй.</li>
 </ul></div>
 </div>
-<div class="panel warn"><b>Gemini-ийн нөхцөлийн анхааруулга.</b> Google-ийн нөхцөлд Gemini API-г эмнэлзүйн практикт болон эмнэлгийн зөвлөгөө өгөхөд ашиглахыг хориглосон. Үнэгүй түвшний оролт, гаралтыг хүн уншиж, бүтээгдэхүүнээ сайжруулахад ашиглаж болно. Иймээс Gemini-г зөвхөн <b>PhysioNet-ийн нээлттэй өгөгдөл дээрх судалгааны прототипт</b> хэрэглэнэ. Эмч нарын илгээсэн бодит бүртгэлийг ч LLM руу илгээхгүй. Бодит нэвтрүүлэлтэд эмнэлзүйн хэрэглээг зөвшөөрсөн, Монголд байрлах загвар хэрэгтэй. LLM дуудлагын давхарга солигдох боломжтой тул энэ нь кодоо дахин бичих шаардлагагүй.</div>
+<div class="panel warn"><b>Gemini-ийн нөхцөлийн анхааруулга.</b> Google-ийн нөхцөлд Gemini API-г эмнэлзүйн практикт болон эмнэлгийн зөвлөгөө өгөхөд ашиглахыг хориглосон. Үнэгүй түвшний оролт, гаралтыг хүн уншиж, бүтээгдэхүүнээ сайжруулахад ашиглаж болно. Иймээс Gemini-г зөвхөн <b>PhysioNet-ийн нээлттэй өгөгдөл дээрх судалгааны прототипт</b> хэрэглэнэ. Мөн Gemini Render-ийн Сингапур бүсээс "байршил дэмжигдэхгүй" гэж татгалздаг тул үүлэн демо Groq эсвэл загвар текстээр ажиллана. Эмч нарын илгээсэн бодит бүртгэлийг ч LLM руу илгээхгүй. Бодит нэвтрүүлэлтэд эмнэлзүйн хэрэглээг зөвшөөрсөн, Монголд байрлах загвар хэрэгтэй. LLM дуудлагын давхарга солигдох боломжтой тул энэ нь кодоо дахин бичих шаардлагагүй.</div>
 <p>Дохио болон тайлбарыг <b>сувилагч</b> хүлээн авна. Тиймээс тайлбар энгийн үгтэй, хяналтын дараагийн алхмыг NEWS хүснэгтээс иш татна.</p>
 <p>Монгол хэлний чанар: 2026 оны нэг судалгаагаар томоохон загваруудын монгол хариулт <b>чөлөөтэй (87.5%) ч үнэн зөв нь 62.7%</b> байсан (<a href="https://arxiv.org/html/2603.21036v1">arXiv 2603.21036</a>). Иймээс тоо, баримтыг LLM бус код өгнө. Эмч нарын 30 тохиолдлын үнэлгээгээр чанарыг хэмжинэ.</p>
 
-<h2 id="data">Өгөгдөл: минутын түүхий утга эмнэлэгт, цагийн хураангуй үүлэнд</h2>
+<h2 id="data">Өгөгдөл: түүхий утга эмнэлэгт, цагийн хураангуй үүлэнд</h2>
 <table class="stack"><thead><tr><th>Хүснэгт</th><th>Агуулга</th><th>Хаана</th></tr></thead><tbody>
-<tr><td><code>raw_observations</code></td><td>Минут тутмын мониторын утга, HL7 мессежийн лог</td><td>Edge SQLite</td></tr>
-<tr><td><code>patients</code>, <code>encounters</code></td><td>Нууцалсан ID, нас, хүйс, тасаг, ор</td><td>Supabase</td></tr>
-<tr><td><code>hourly_vitals</code></td><td>Цагийн нэгтгэл, эх үүсвэр (монитор/гараар)</td><td>Supabase</td></tr>
-<tr><td><code>risk_scores</code></td><td>Оноо, загварын хувилбар, SHAP top-5 (JSON), NEWS2</td><td>Supabase</td></tr>
-<tr><td><code>alerts</code></td><td>Төлөв: нээлттэй → танилцсан → хаагдсан, хариуцагч</td><td>Supabase</td></tr>
-<tr><td><code>explanations</code></td><td>LLM хариу, эшлэл, prompt-ын hash, шалгагчийн дүн</td><td>Supabase</td></tr>
-<tr><td><code>feedback</code>, <code>outcomes</code></td><td>Сувилагчийн үнэлгээ, эцсийн онош: дахин сургалтын өгөгдөл</td><td>Supabase</td></tr>
-<tr><td><code>guideline_chunks</code></td><td>Текст, эх сурвалж, шошго, embedding (pgvector)</td><td>Supabase</td></tr>
+<tr><td><code>obs</code>, <code>hl7_log</code></td><td>Монитор, сувилагч, лабын утга (эх үүсвэртэй), HL7 мессежийн лог</td><td>Edge SQLite</td></tr>
+<tr><td><code>outbox</code></td><td>Үүл рүү илгээгээгүй мөрүүд: интернэт тасарвал хуримтлуулна</td><td>Edge SQLite</td></tr>
+<tr><td><code>patients</code></td><td>Нэргүй ID, нас, хүйс, ор, ЭМТ/тасаг, дараагийн хэмжилт, гарсан цаг</td><td>Edge + Supabase</td></tr>
+<tr><td><code>scores</code></td><td>Цаг бүрийн эрсдэл, NEWS2 (дэд оноотой), SHAP шинжүүд</td><td>Edge + Supabase</td></tr>
+<tr><td><code>vitals_hourly</code></td><td>Самбарт зориулсан цагийн утгууд</td><td>Supabase</td></tr>
+<tr><td><code>alerts</code></td><td>ML, NEWS2, хоцролтын дохио; нээлттэй → танилцсан</td><td>Edge + Supabase</td></tr>
+<tr><td><code>explanations</code></td><td>LLM хариу, эшлэл, эх үүсвэр (gemini/groq/загвар), шалгагчийн дүн</td><td>Edge + Supabase</td></tr>
+<tr><td><code>patient_status</code> (view)</td><td>Ор бүрийн сүүлийн төлөв: үүлэн самбарт</td><td>Supabase</td></tr>
 </tbody></table>
-<p class="mut">Багтаамж: 20 ор × 24 цаг × 7 үзүүлэлт ≈ өдөрт 3,400 мөр. Supabase-ийн 500 MB үнэгүй санд хэдэн жил багтана. Минутын өгөгдлийг үүлэнд хадгалбал хэдхэн долоо хоногт дүүрэх байсан.</p>
+<p class="mut">Багтаамж: 12 ор × 24 цаг ≈ өдөрт 300 оноо. Supabase-ийн 500 MB үнэгүй санд хэдэн жил багтана. Дараа: сувилагчийн үнэлгээ, эцсийн оношийг хадгалж дахин сургалтад ашиглах.</p>
 
-<h2 id="stack">Үнэгүй стек: карт шаардахгүй, бүгд солигдох боломжтой</h2>
+<h2 id="stack">Үнэгүй стек: бүгд ажиллаж байгаа</h2>
 <table class="stack"><thead><tr><th>Хэсэг</th><th>Сонголт</th><th>Үнэгүй хязгаар, анхаарах</th></tr></thead><tbody>
-<tr><td>Өгөгдлийн сан, Realtime, Auth, вектор, cron</td><td><a href="https://supabase.com/pricing">Supabase Free</a></td><td>500 MB, Realtime 200 холболт, Edge Function сард 500K. <b>7 хоног идэвхгүй бол түр зогсоно</b> → GitHub Actions-ээр keep-alive.</td></tr>
-<tr><td>Нөөц Postgres + pgvector</td><td><a href="https://neon.com/pricing">Neon Free</a></td><td>1 GB, зогсоохгүй (5 минутын дараа унтна)</td></tr>
-<tr><td>Самбар (frontend)</td><td><a href="https://vercel.com/docs/plans/hobby">Vercel Hobby</a> / Cloudflare Pages</td><td>Статик React, Supabase-тай шууд, RLS-ээр хамгаалагдсан</td></tr>
-<tr><td>LLM</td><td>Gemini Flash-Lite (үнэгүй), нөөц: Groq (gpt-oss / Qwen)</td><td>Хоногийн хязгаар бага → дохио бүрт нэг удаа дуудаж кэшлэнэ</td></tr>
-<tr><td>Хайлт (retrieval)</td><td>Локал TF-IDF (тэмдэгтийн 3–5-грам) + SHAP шошго</td><td>24 хэсэгтэй жижиг сан тул embedding шаардлагагүй, үнэгүй, тогтвортой. Сан томорвол pgvector руу шилжинэ.</td></tr>
-<tr><td>Edge гарц, ML</td><td>Python, FastAPI, LightGBM, hl7, SQLite</td><td>Эмнэлгийн ердийн компьютер эсвэл зөөврийн компьютер</td></tr>
-<tr><td>Мэдэгдэл</td><td>Telegram Bot API</td><td>Үнэгүй. Зөвхөн "Ор 5: өндөр эрсдэл" гэх мэт нэргүй текст.</td></tr>
-<tr><td>Автоматжуулалт</td><td>pg_cron, GitHub Actions</td><td>Ээлжийн тайлан, keep-alive, сар бүр дахин сургах (зөвхөн нээлттэй өгөгдөл)</td></tr>
+<tr><td>Edge гарц, ML, самбар</td><td>Python, FastAPI, LightGBM, SQLite; вэб нь энгийн JS, Chart.js, Lucide</td><td>Эмнэлгийн ердийн компьютер. Нэг процесс: MLLP + HTTP + симулятор.</td></tr>
+<tr><td>Өгөгдлийн сан, Realtime</td><td><a href="https://supabase.com/pricing">Supabase Free</a></td><td>500 MB. 7 хоног идэвхгүй бол түр зогсоно.</td></tr>
+<tr><td>Үүлэн самбар (зөвхөн унших)</td><td>GitHub Pages</td><td>Статик, anon түлхүүр + RLS. Vercel хаалттай байсан тул сонгосон.</td></tr>
+<tr><td>Демо сервер</td><td>Render Free (Docker)</td><td>512 MB, 0.1 vCPU, 15 мин идэвхгүй бол унтаж ~1 мин-д сэрнэ. Hugging Face Docker Space одоо төлбөртэй.</td></tr>
+<tr><td>LLM</td><td>Gemini Flash-Lite, нөөц Groq (gpt-oss-120b)</td><td>Хоногийн хязгаар бага → дохио бүрт нэг удаа, кэштэй. Groq-ийн хурдны хязгаар (429) хурдан дүүрнэ.</td></tr>
+<tr><td>Хайлт (retrieval)</td><td>Локал TF-IDF (тэмдэгтийн 3–5-грам) + шошго</td><td>24 хэсэгтэй жижиг сан тул embedding шаардлагагүй.</td></tr>
+<tr><td>Код</td><td>GitHub (нийтэд нээлттэй)</td><td>main: код, gh-pages: үүлэн самбар, space: демо контейнер</td></tr>
 </tbody></table>
-<p class="mut">Хэрэглэхгүй зүйл: Hugging Face Spaces-ийн Docker/Gradio одоо төлбөртэй багцад л үүсдэг. Render-ийн үнэгүй сервер 15 минутын дараа унтаж, сэрэхэд ~1 минут зарцуулна. ML-ийг edge дээр ажиллуулснаар хоёуланг нь тойрно.</p>
 
 <h2 id="law">Нууцлал: демо зөвхөн нээлттэй өгөгдөлтэй</h2>
 <p>Энэ бол капстоун төсөл, бодит эмнэлэгт ашиглахгүй. Демо зөвхөн PhysioNet 2019 (CC BY 4.0) өгөгдлийг ашиглана. Эмч нарын жишээ бүртгэлийг шаардлага тодорхойлоход л ашиглаж, LLM руу илгээхгүй.</p>
 
-<h2 id="plan">Төлөвлөгөө: CP3 хүртэл 11 хоног</h2>
-<table class="stack"><thead><tr><th>Хугацаа</th><th>Ажил</th><th>Гарах үр дүн</th></tr></thead><tbody>
-<tr><td class="n">12/06–12/08</td><td>Архитектур, Supabase схем, mock монитор (HL7 илгээгч), MLLP сонсогч</td><td>CP2: энэ баримт + ML үр дүн + HL7 мессеж урсаж буй демо</td></tr>
-<tr><td class="n">12/09–12/12</td><td>Edge-ийн шинж, LightGBM, дохионы логик, NEWS2, хоцорсон хэмжилт. React самбар, сувилагчийн форм, Telegram.</td><td>Апп: B эмнэлгийн өвчтөнүүд шууд урсаж, дохио гарна</td></tr>
-<tr><td class="n">12/13–12/15</td><td>Шинжийн толь, удирдамжийн хураангуй, pgvector, explain-alert функц, шалгагч</td><td>RAG: B-test-ийн 30 дохион дээр эмч нар үнэлнэ</td></tr>
-<tr><td class="n">12/16–12/17</td><td>Ээлжийн тайлан, бүрэн туршилт, слайд</td><td>CP3</td></tr>
+<h2 id="plan">Төлөв (2026-12-07)</h2>
+<table class="stack"><thead><tr><th>Хэсэг</th><th>Хийгдсэн</th><th>Дараа</th></tr></thead><tbody>
+<tr><td>ML</td><td>Эцсийн загвар, B-test AUROC 0.805, тасагт 0.780, parity тест, 6 цагийн таамгийн хүрээ</td><td>Эрсдэлийн муруйг таамагладаг сургасан загвар (тэгш таамгаас давбал)</td></tr>
+<tr><td>Интеграц</td><td>HL7/MLLP сонсогч, ADT/ORU, сувилагчийн API, симулятор</td><td>Эмнэлгийн HIS (лаб, ADT)</td></tr>
+<tr><td>Самбар</td><td>ЭМТ/тасаг, хүлээн авах, эрсдэл + NEWS2, түүх, оруулга, үүлэн харагдац</td><td>Бодит сепсис эхэлсэн цагийн тэмдэг (демо), FiO2-оос хүчилтөрөгч автоматаар</td></tr>
+<tr><td>GenAI</td><td>RAG тайлбар, кодын шалгагч, Gemini → Groq → загвар</td><td>ISBAR ээлжийн тайлан, Q&amp;A агент, 30 тохиолдлын эмчийн үнэлгээ</td></tr>
+<tr><td>Deploy</td><td>Supabase, GitHub Pages, Render</td><td>Render-ийг АНУ-ын бүс рүү (Gemini), Telegram мэдэгдэл</td></tr>
 </tbody></table>
 <h3>Эмч нарын хариу (2026-12-06)</h3>
 <table class="stack"><thead><tr><th>Асуулт</th><th>Хариу</th><th>Системд нөлөө</th></tr></thead><tbody>
 <tr><td>Энгийн тасагт хэдэн цаг тутам хэмждэг вэ?</td><td>2 цаг тутам</td><td>2 цагийн загвар, хоцорсон хэмжилтийн сануулга</td></tr>
 <tr><td>Лабын хариу хэр хурдан ордог вэ?</td><td>~3 хоног</td><td>Лабыг 72 цагт нэг удаа гэж дуурайлгана</td></tr>
-<tr><td>HL7 гарц, тохиргоо авах боломжтой юу?</td><td>Боломжгүй</td><td>Mock монитор, стандарт PCD-01 сонсогч</td></tr>
+<tr><td>HL7 гарц, тохиргоо авах боломжтой юу?</td><td>Боломжгүй</td><td>Симулятор, стандарт PCD-01 сонсогч</td></tr>
 <tr><td>Дохио хэнд очих вэ?</td><td>Сувилагчид</td><td>Сувилагчийн самбар, сувилагчид зориулсан тайлбар</td></tr>
 </tbody></table>
-<p class="mut">Эх сурвалж: IHE PCD Technical Framework Vol 2; HL7 FHIR R4 vital-signs; Mindray eGateway баримт бичиг; Capsule DDI драйверын тэмдэглэл; Google AI Studio-ийн нөхцөл, үнэ (2026.12 шалгав); Supabase, Neon, Vercel, Render, Hugging Face-ийн баримт бичиг; SCCM SSC 2026; RCP NEWS2. Багтаамжийн тооцоо ойролцоо.</p>
+<p class="mut">Эх сурвалж: IHE PCD Technical Framework Vol 2; HL7 FHIR R4 vital-signs; Mindray eGateway баримт бичиг; Capsule DDI драйверын тэмдэглэл; Google AI Studio-ийн нөхцөл, үнэ (2026.12 шалгав); Supabase, Render, Hugging Face-ийн баримт бичиг; SCCM SSC 2026; RCP NEWS2. Багтаамжийн тооцоо ойролцоо.</p>
 </main>
 </body>
 </html>
