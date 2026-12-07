@@ -241,8 +241,15 @@ def monitoring(ctx, chunks) -> str:
 
 def _post(url, body, headers, timeout=40):
     req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", **headers})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:   # keep the provider's reason (e.g. quota, location) for the audit log
+        try:
+            msg = json.loads(e.read()).get("error", {}).get("message", "")
+        except Exception:  # noqa: BLE001
+            msg = ""
+        raise urllib.error.URLError(f"HTTP {e.code} {msg[:160]}".strip()) from None
 
 
 def call_llm(system: str, user: str) -> tuple[str, str]:
