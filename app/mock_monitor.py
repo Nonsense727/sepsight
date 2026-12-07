@@ -90,10 +90,11 @@ def schedule(df, pids, a, all_b):
     return stays
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["icu", "ward"], default="icu")
     ap.add_argument("--speed", type=float, default=2.0)
+    ap.add_argument("--warmup", type=int, default=0, help="send the first N hours without waiting (fresh cloud start shows a trend at once)")
     ap.add_argument("--patients", default="demo")
     ap.add_argument("--max-hours", type=int, default=None)
     ap.add_argument("--skip-prob", type=float, default=0.0, help="ward: chance a nurse round is missed")
@@ -103,17 +104,21 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--mllp-port", type=int, default=2575)
     ap.add_argument("--http-port", type=int, default=8000)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
     cols = ["patient_id", "set", "hour", "ICULOS", "HospAdmTime", "Age", "Gender", *VITALS, *LABS]
-    full = pd.read_parquet(ROOT / "data" / "physionet2019.parquet", columns=cols)
-    pids = pick(a.patients, full)
-    lens = full[full.set == "B"].groupby("patient_id").hour.max()
+    # Schedule from three light columns, then load full rows only for the scheduled stays
+    # (the whole table is ~120 MB in pandas; the cloud instance has 512 MB for everything).
+    src = ROOT / "data" / "physionet2019.parquet"
+    light = pd.read_parquet(src, columns=["patient_id", "set", "hour"])
+    pids = pick(a.patients, light)
+    lens = light[light.set == "B"].groupby("patient_id").hour.max()
     all_b = sorted(lens[(lens >= 24) & (lens <= 120)].index)        # refill pool: 1-5 day stays
-    probe = full[full.patient_id.isin(set(pids) | set(all_b))]
+    probe = light[light.patient_id.isin(set(pids) | set(all_b))]
     stays = schedule(probe, pids, a, all_b)
-    df = full[full.patient_id.isin({p for p, _, _ in stays})].sort_values(["patient_id", "hour"])
-    del full, probe
+    del light, probe
+    need = sorted({p for p, _, _ in stays})
+    df = pd.read_parquet(src, columns=cols, filters=[("patient_id", "in", need)]).sort_values(["patient_id", "hour"])
     by_pid = {pid: g.set_index("hour") for pid, g in df.groupby("patient_id")}
     unit = "ICU" if a.mode == "icu" else "WARD"
     mllp = MLLPClient(a.host, a.mllp_port)
@@ -159,7 +164,8 @@ def main():
             if lab:
                 post(api, {"pid": pid, "when": when + timedelta(minutes=10), "values": lab, "source": "lab"})
         print(f"\rhour {g:4d}  occupied beds: {active:2d}", end="", flush=True)
-        time.sleep(max(0.0, a.speed - (time.time() - t0)))
+        if g >= a.warmup:                                      # first --warmup hours are sent at once
+            time.sleep(max(0.0, a.speed - (time.time() - t0)))
     print("\ndone")
 
 

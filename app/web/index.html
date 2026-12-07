@@ -77,7 +77,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .subs{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
 .about{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:flex-start;margin-top:8px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
-.pb{padding:12px 14px}.fig{position:relative;height:220px}
+.pb{padding:12px 14px}.fig{position:relative;height:220px}.fig.big{height:320px}.fig.mid{height:210px}
+.chd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}.chd h3{margin:0;font:600 16px "Inter Tight",Inter,sans-serif;display:flex;gap:6px;align-items:center}
+.chd .lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-left:auto}.chd .lg span{display:inline-flex;gap:5px;align-items:center}
+.sw{display:inline-block;width:14px;height:3px;border-radius:2px}.sw.d{height:0;border-top:2px dashed var(--bad)}.sw.c{width:9px;height:9px;border-radius:50%;background:var(--bad)}.sw.f{width:12px;height:12px;border-radius:3px;background:var(--accbg);border:1px solid var(--line)}
 .expl{line-height:1.6}.expl b{font-weight:600}
 .gx{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--sf2);border:1px solid var(--line)}
 .gx h3{display:flex;align-items:center;gap:6px;font-size:13px;margin:0 0 6px;flex-wrap:wrap}.gx ul{margin:6px 0;padding-left:18px}
@@ -257,6 +260,27 @@ async function autoGx(pid){
   try{const r=await API.cachedExplain(pid);if(r&&!r.error){GX[pid]={...r,auto:true};if(sel===pid&&$("gx")){$("gx").innerHTML=gxHtml(pid,D?.scores.at(-1));icons()}}}catch(e){}
 }
 function chart(id,cfg){if(charts[id])charts[id].destroy();const c=$(id);if(c)charts[id]=new Chart(c,cfg)}
+// Flowing time axis: the gateway clock arrives in steps; between steps "now" advances at the observed rate
+// (sim-ms per wall-ms), capped at 1 h past the last clock so the trace stops if the feed stops.
+const FQ=[[0,0],[-.2768,.2721],[-.3982,.3798],[-.4928,.4703],[-.5704,.5446],[-.6369,.6111],[-.6998,.6826]];
+let T0=0;const CK={sim:null,wall:0,rate:1};
+function noteClock(iso){if(!iso)return;const s=new Date(iso).getTime(),w=performance.now();
+  if(CK.sim!=null&&s>CK.sim)CK.rate=Math.min(Math.max((s-CK.sim)/Math.max(1,w-CK.wall),1),7200);
+  if(s!==CK.sim){CK.sim=s;CK.wall=w}}
+const simNowH=()=>CK.sim==null?Math.max(0,...(D?.scores||[]).map(x=>x.hour)):(CK.sim+Math.min((performance.now()-CK.wall)*CK.rate,3600e3)-T0)/3600e3;
+const ZONE={id:"zone",afterDatasetsDraw(c,_,o){const{ctx,chartArea:a,scales:{y}}=c;ctx.save();ctx.font="12px Inter,sans-serif";
+  if(o.thr!=null){const ty=y.getPixelForValue(o.thr);ctx.strokeStyle=css("--bad");ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(a.left,ty);ctx.lineTo(a.right,ty);ctx.stroke();
+    ctx.fillStyle=css("--bad");ctx.textAlign="right";ctx.textBaseline="bottom";ctx.fillText(`босго ${o.thr.toFixed(1)}%`,a.right-6,ty-3);ctx.textAlign="left"}
+  ctx.restore()},beforeDatasetsDraw(c,_,o){
+  const{ctx,chartArea:a,scales:{x,y}}=c,now=c.options.scales.x.min+6,n=x.getPixelForValue(now);
+  ctx.save();ctx.fillStyle=css("--accbg");ctx.globalAlpha=.55;ctx.fillRect(n,a.top,a.right-n,a.bottom-a.top);ctx.globalAlpha=1;
+  ctx.font="12px Inter,sans-serif";ctx.fillStyle=css("--mut");ctx.textBaseline="top";if(o.label)ctx.fillText(o.label,n+8,a.top+6);
+  if(o.due!=null&&o.due>x.min&&o.due<x.max){const dx=x.getPixelForValue(o.due);ctx.strokeStyle=css("--acc");ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(dx,a.top);ctx.lineTo(dx,a.bottom);ctx.stroke();
+    ctx.fillStyle=css("--acc");ctx.textBaseline="bottom";ctx.fillText(hm(new Date(T0+o.due*3600e3)),dx+4,a.bottom-4)}
+  ctx.setLineDash([]);ctx.strokeStyle=css("--ink");ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(n,a.top);ctx.lineTo(n,a.bottom);ctx.stroke();
+  ctx.fillStyle=css("--ink");ctx.font="600 12px Inter,sans-serif";ctx.textAlign="right";ctx.textBaseline="top";ctx.fillText("Одоо "+hm(new Date(T0+now*3600e3)),n-6,a.top+6);ctx.restore()}};
+setInterval(()=>{if(document.hidden||!T0)return;const nh=simNowH();
+  for(const k of["cRisk","cNews"]){const c=charts[k];if(!c?.canvas?.isConnected)continue;c.options.scales.x.min=nh-6;c.options.scales.x.max=nh+6;c.update("none")}},250);
 const base=(ymin,ymax,extra={})=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},
   plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:8,color:css("--mut")},grid:{display:false},border:{color:css("--line")}},
   y:{min:ymin,max:ymax,ticks:{color:css("--mut"),maxTicksLimit:5},grid:{color:css("--line")},border:{display:false}}},...extra});
@@ -280,7 +304,7 @@ async function renderDetail(){
     return`<div class="vt${sc>=3?" crit":""}"><div class="hd" style="color:var(${col})"><i data-lucide="${ic}"></i>${name}<span class="sp"></span>${badge}</div>
       <div class="row"><span class="v num" style="color:var(${col})">${val??"–"}</span><span class="u">${val!=null?unit:"хэмжээгүй"}</span>
       ${dv!=null&&Math.abs(dv)>=.05?`<span class="dl"><i data-lucide="${dv>0?"arrow-up-right":"arrow-down-right"}"></i>${dv>0?"+":""}${k==="Temp"||k==="Lactate"?dv.toFixed(1):Math.round(dv)}</span>`:""}</div>
-      ${vspark(src,H.slice(-36),band,css(col))}
+      ${vspark(src,H.slice(-12),band,css(col))}
       <div class="ft"><span>${norm}</span><span class="${late?"late":""}">${ago==null?"":late?`<i data-lucide="clock-alert"></i> ${ago} ц хоцорсон`:ago===0?"энэ цагт":ago+" цагийн өмнө"}</span></div></div>`}).join("");
   const lastObs=key=>{const o=D.series[key]||{},h=lastIn(o,maxH+1);return h==null?null:o[h]};
   const avpu=lastObs("AVPU"),o2=lastObs("SuppO2");
@@ -293,23 +317,38 @@ async function renderDetail(){
     <div class="readouts"><div class="ro-box ${rc==="bad"?"bad":rc==="warn"?"warn":""}"><div class="k">Сепсисийн эрсдэл (ML)</div><div class="v num t-${rc}">${pct(s?.risk)}</div>
       <div class="d">${dl==null?"босго "+pct(S.threshold):`<i data-lucide="${dl>=0?"trending-up":"trending-down"}"></i>${dl>=0?"+":""}${dl.toFixed(1)} пункт / 6ц`}</div></div>
     <div class="ro-box ${lv&&lv[1]!=="ok"?lv[1]:""}"><div class="k">NEWS2</div><div class="v num t-${lv?lv[1]:"none"}">${s?esc(s.news2):"–"}</div><div class="d">${s?(s.level==="none"?"Эрсдэлгүй":lv[0]+" эрсдэл"):""}</div></div></div></section>
-  <section class="panel pb"><div class="expl">${explain(s)}</div><div id="gx">${gxHtml(sel,s)}</div>
-    <div class="about"><i data-lucide="info"></i><span>Энэ оноо юу вэ: LightGBM загвар ойрын 6 цагт сепсисийн шалгуур хангагдах магадлалыг тооцно. Сургалтад ороогүй эмнэлэг дээр AUROC 0.805. Оноо калибровкгүй, онош биш. Шийдвэрийг таны эмнэлзүйн үнэлгээ гаргана.</span></div></section>
+  <section class="panel pb"><div class="chd"><h3><i data-lucide="activity"></i>Эрсдэлийн чиг (ML)</h3><span class="src">сүүлийн 6 цаг · дараагийн 6 цаг</span>
+    <span class="lg"><span><i class="sw" style="background:var(--acc)"></i>эрсдэл</span><span><i class="sw d"></i>дохионы босго</span><span><i class="sw c"></i>ML дохио</span><span><i class="sw" style="background:none;border-top:2px dashed var(--acc);height:0"></i>таамаг</span><span><i class="sw f"></i>80% хүрээ</span></span></div>
+    <div class="fig big"><canvas id="cRisk"></canvas></div>
+    <div class="about"><i data-lucide="info"></i><span>Одоогийн оноо = <b>дараагийн 6 цагт</b> сепсисийн шалгуур хангагдах магадлал. Тасархай шугам, сүүдэр: эрсдэлийн цаашдын 6 цагийн таамаг, 80% хүрээтэй. B эмнэлгийн 10,000 өвчтөн дээр шалгахад бодит эрсдэл 80% тохиолдолд энэ хүрээнд орсон. Шугаман чиг үргэлжлүүлэх нь "одоогийн түвшиндээ үлдэнэ" гэснээс нарийвчлал муу гарсан тул төв шугам тэгш. LightGBM, сургалтад ороогүй эмнэлэг дээр AUROC 0.805. Оноо калибровкгүй, онош биш.</span></div></section>
+  <section class="panel pb"><div class="chd"><h3><i data-lucide="gauge"></i>NEWS2 оноо</h3><span class="src">эмнэлгийн хүснэгтийн дүрмээр</span>
+    <span class="lg"><span><i class="sw" style="background:var(--ok)"></i>0–4</span><span><i class="sw" style="background:var(--warn)"></i>5–6 / нэг үзүүлэлт 3</span><span><i class="sw" style="background:var(--bad)"></i>≥7</span>${p.mode==="ward"?`<span><i class="sw d" style="border-color:var(--acc)"></i>дараагийн хэмжилт</span>`:""}</span></div>
+    <div class="fig mid"><canvas id="cNews"></canvas></div></section>
+  <section class="panel pb"><div class="expl">${explain(s)}</div><div id="gx">${gxHtml(sel,s)}</div></section>
   <section class="vitals">${tiles}</section>${subs}
-  <div class="grid2"><section class="panel pb"><h3 style="margin:0 0 8px;font-size:13px">Эрсдэлийн чиг · <span class="t-bad">- - - дохионы босго · ● ML дохио</span></h3><div class="fig"><canvas id="cRisk"></canvas></div></section>
-  <section class="panel pb"><h3 style="margin:0 0 8px;font-size:13px">NEWS2 оноо</h3><div class="fig"><canvas id="cNews"></canvas></div></section></div>
   <div class="grid2"><section class="panel pb"><h3 style="margin:0 0 10px;font-size:13px">Эрсдэлд нөлөөлж буй шинж (SHAP) · <span class="t-ok">← бууруулсан</span> | <span class="t-bad">өсгөсөн →</span></h3><ul class="drv" id="drv"></ul></section>
   <section class="panel"><div class="ph"><i data-lucide="history"></i><h2>Энэ өвчтөний дохио</h2></div><div id="pal"></div></section></div>`;
   const mlH=new Set(D.alerts.filter(a=>a.kind==="ml").map(a=>a.hour));
-  const ymax=Math.min(100,Math.ceil(Math.max(S.threshold*250,...D.scores.map(x=>x.risk*110))/5)*5);
-  chart("cRisk",{type:"line",data:{labels,datasets:[
-    {data:H.map(h=>byH[h]?+(byH[h].risk*100).toFixed(2):null),borderColor:css("--acc"),backgroundColor:css("--accbg"),fill:true,borderWidth:2,pointRadius:0,spanGaps:true,tension:.25},
-    {data:H.map(()=>S.threshold*100),borderColor:css("--bad"),borderDash:[5,4],borderWidth:1.5,pointRadius:0},
-    {type:"scatter",data:H.map(h=>mlH.has(h)&&byH[h]?+(byH[h].risk*100).toFixed(2):null),pointRadius:5,pointBackgroundColor:css("--bad"),pointBorderColor:css("--sf"),pointBorderWidth:2}]},
-    options:base(0,ymax,{plugins:{legend:{display:false},tooltip:{filter:c=>c.datasetIndex===0,callbacks:{label:c=>`Эрсдэл ${c.parsed.y.toFixed(1)}%`}}}})});
+  T0=t0.getTime();const nowH=simNowH(),win=D.scores.filter(x=>x.hour>=nowH-7);
+  // 6 h forecast: flat from the last risk, 80 % band = per-horizon 10th/90th pct of the logit change on hospital B
+  // (scripts/forecast_backtest.py; a damped trend did not beat this).
+  const fc=s?FQ.map(([lo,hi],k)=>{const z=Math.log(Math.min(Math.max(s.risk,1e-4),1-1e-4)/(1-Math.min(Math.max(s.risk,1e-4),1-1e-4))),sg=v=>100/(1+Math.exp(-v));return{x:s.hour+k,m:s.risk*100,lo:sg(z+lo),hi:sg(z+hi)}}):[];
+  const ymax=Math.min(100,Math.ceil(Math.max(S.threshold*250,...win.map(x=>x.risk*115),...fc.map(f=>f.hi*1.05))/5)*5);
+  const dueH=p.mode==="ward"&&p.next_due?(new Date(p.next_due).getTime()-T0)/3600e3:null;
+  const xs=()=>({type:"linear",min:nowH-6,max:nowH+6,ticks:{stepSize:1,autoSkip:true,maxTicksLimit:13,color:css("--mut"),callback:v=>Number.isInteger(v)?tl(v):""},grid:{color:css("--line"),drawTicks:false},border:{color:css("--line")}});
+  const tt=c=>tl(Math.round(c[0].parsed.x));
+  chart("cRisk",{type:"line",data:{datasets:[
+    {data:D.scores.map(x=>({x:x.hour,y:+(x.risk*100).toFixed(2)})),borderColor:css("--acc"),backgroundColor:css("--accbg"),fill:"origin",borderWidth:2.5,pointRadius:3,pointBackgroundColor:css("--acc"),tension:.25},
+    {type:"scatter",data:D.scores.filter(x=>mlH.has(x.hour)).map(x=>({x:x.hour,y:+(x.risk*100).toFixed(2)})),pointRadius:7,pointBackgroundColor:css("--bad"),pointBorderColor:css("--sf"),pointBorderWidth:2},
+    {data:fc.map(f=>({x:f.x,y:+f.hi.toFixed(2)})),borderWidth:0,pointRadius:0,fill:"+1",backgroundColor:css("--accbg"),tension:.3},
+    {data:fc.map(f=>({x:f.x,y:+f.lo.toFixed(2)})),borderWidth:0,pointRadius:0,fill:false,tension:.3},
+    {data:fc.map(f=>({x:f.x,y:+f.m.toFixed(2),lo:f.lo,hi:f.hi})),borderColor:css("--acc"),borderDash:[6,5],borderWidth:2.5,pointRadius:0,fill:false,order:-1}]},
+    options:{...base(0,ymax),scales:{x:xs(),y:{min:0,max:ymax,ticks:{color:css("--mut"),maxTicksLimit:6,callback:v=>v+"%"},grid:{color:css("--line")},border:{display:false}}},
+      plugins:{legend:{display:false},zone:{thr:S.threshold*100,label:"таамаг"},tooltip:{filter:c=>c.datasetIndex===0||(c.datasetIndex===4&&c.dataIndex>0),callbacks:{title:tt,label:c=>c.datasetIndex===4?`Таамаг ${c.parsed.y.toFixed(1)}% (80%: ${c.raw.lo.toFixed(1)}–${c.raw.hi.toFixed(1)}%)`:`Эрсдэл ${c.parsed.y.toFixed(1)}%`}}}},plugins:[ZONE]});
   const col={none:css("--ok"),low:css("--ok"),medium:css("--warn"),high:css("--bad")};
-  chart("cNews",{type:"bar",data:{labels,datasets:[{data:H.map(h=>byH[h]?.news2??null),backgroundColor:H.map(h=>byH[h]?col[byH[h].level]:"transparent"),borderRadius:3,barPercentage:1,categoryPercentage:.85}]},
-    options:base(0,Math.max(8,...D.scores.map(x=>x.news2+1)))});
+  chart("cNews",{type:"bar",data:{datasets:[{data:D.scores.map(x=>({x:x.hour,y:x.news2})),backgroundColor:D.scores.map(x=>col[x.level]),borderRadius:4,barThickness:"flex",maxBarThickness:30,minBarLength:3}]},
+    options:{...base(0,Math.max(8,...win.map(x=>x.news2+1))),scales:{x:{...xs(),offset:false},y:{min:0,max:Math.max(8,...win.map(x=>x.news2+1)),ticks:{color:css("--mut"),stepSize:2},grid:{color:css("--line")},border:{display:false}}},
+      plugins:{legend:{display:false},zone:{due:dueH,label:p.mode==="ward"?"дараагийн хэмжилт хүлээгдэж байна":"мониторын дараагийн утга"},tooltip:{callbacks:{title:tt,label:c=>`NEWS2 ${c.parsed.y}`}}}},plugins:[ZONE]});
   const mx=Math.max(1e-9,...(s?.drivers||[]).map(d=>Math.abs(d.shap)));
   $("drv").innerHTML=s?s.drivers.map(d=>{const w=Math.max(4,Math.abs(d.shap)/mx*50);return`<li><span class="nm">${esc(label(d.feature))}<small>утга: ${d.value==null?"хэмжээгүй":esc(d.value)}</small></span>
     <span class="div"><i class="${d.shap>0?"up":"dn"}" style="width:${w}%"></i></span></li>`}).join(""):"";
@@ -320,6 +359,7 @@ async function renderDetail(){
 }
 async function refresh(){
   try{S=await API.patients()}catch(e){console.warn(e);return}
+  noteClock(S.clock);
   $("clock").textContent=fmt(S.clock);
   if(sel&&!S.patients.some(p=>p.pid===sel))sel=null;
   if(!sel&&S.patients.length)sel=S.patients[0].pid;

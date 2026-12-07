@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -302,7 +302,7 @@ class NurseEntry(BaseModel):
 def make_app(gw: Gateway, mllp_port: int):
     @asynccontextmanager
     async def lifespan(app):
-        server = await asyncio.start_server(lambda r, w: mllp_handler(gw, r, w), "0.0.0.0", mllp_port)
+        server = await asyncio.start_server(lambda r, w: mllp_handler(gw, r, w), os.environ.get("MLLP_HOST", "0.0.0.0"), mllp_port)
         print(f"MLLP listening on :{mllp_port}")
         if os.environ.get("RAG_AUTO", "1") == "1" and (os.environ.get("GEMINI_API_KEY") or os.environ.get("GROQ_API_KEY")):
             gw.explain_q = asyncio.Queue()
@@ -414,7 +414,10 @@ def make_app(gw: Gateway, mllp_port: int):
         return {"ok": True}
 
     @app.post("/api/reset")
-    async def reset():
+    async def reset(request: Request):
+        # On the public demo (PUBLIC_DEMO=1) only the container's own start script may wipe the data.
+        if os.environ.get("PUBLIC_DEMO") == "1" and request.client.host not in ("127.0.0.1", "::1"):
+            raise HTTPException(403, "public demo: reset disabled")
         for t in ["patients", "obs", "scores", "alerts", "hl7_log", "explanations"]:
             gw.db.execute(f"DELETE FROM {t}")
         if gw.sync:
