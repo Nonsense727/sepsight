@@ -302,14 +302,12 @@ async function autoGx(pid){
   try{const r=await API.cachedExplain(pid);if(r&&!r.error){GX[pid]={...r,auto:true};if(sel===pid&&$("gx")){$("gx").innerHTML=gxHtml(pid,D?.scores.at(-1));icons()}}}catch(e){}
 }
 function chart(id,cfg){if(charts[id])charts[id].destroy();const c=$(id);if(c)charts[id]=new Chart(c,cfg)}
-// Flowing time axis: the gateway clock arrives in steps; between steps "now" advances at the observed rate
-// (sim-ms per wall-ms), capped at 1 h past the last clock so the trace stops if the feed stops.
+// Chart window is anchored at the gateway clock and moves only when new data arrives
+// (the replay bar is for scrolling through time).
 const FQ=[[0,0],[-.2768,.2721],[-.3982,.3798],[-.4928,.4703],[-.5704,.5446],[-.6369,.6111],[-.6998,.6826]];
-let T0=0;const CK={sim:null,wall:0,rate:1};
-function noteClock(iso){if(!iso)return;const s=new Date(iso).getTime(),w=performance.now();
-  if(CK.sim!=null&&s>CK.sim)CK.rate=Math.min(Math.max((s-CK.sim)/Math.max(1,w-CK.wall),1),7200);
-  if(s!==CK.sim){CK.sim=s;CK.wall=w}}
-const simNowH=()=>CK.sim==null?Math.max(0,...(D?.scores||[]).map(x=>x.hour)):(CK.sim+Math.min((performance.now()-CK.wall)*CK.rate,3600e3)-T0)/3600e3;
+let T0=0;const CK={sim:null};
+function noteClock(iso){if(iso)CK.sim=new Date(iso).getTime()}
+const simNowH=()=>CK.sim==null?Math.max(0,...(D?.scores||[]).map(x=>x.hour)):(CK.sim-T0)/3600e3;
 const ZONE={id:"zone",afterDatasetsDraw(c,_,o){const{ctx,chartArea:a,scales:{y}}=c;ctx.save();ctx.font="12px Inter,sans-serif";
   if(o.thr!=null){const ty=y.getPixelForValue(o.thr);ctx.strokeStyle=css("--bad");ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(a.left,ty);ctx.lineTo(a.right,ty);ctx.stroke();
     ctx.fillStyle=css("--bad");ctx.textAlign="right";ctx.textBaseline="bottom";ctx.fillText(`босго ${o.thr.toFixed(1)}%`,a.right-6,ty-3);ctx.textAlign="left"}
@@ -321,8 +319,7 @@ const ZONE={id:"zone",afterDatasetsDraw(c,_,o){const{ctx,chartArea:a,scales:{y}}
     ctx.fillStyle=css("--acc");ctx.textBaseline="bottom";ctx.fillText(hm(new Date(T0+o.due*3600e3)),dx+4,a.bottom-4)}
   ctx.setLineDash([]);ctx.strokeStyle=css("--ink");ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(n,a.top);ctx.lineTo(n,a.bottom);ctx.stroke();
   ctx.fillStyle=css("--ink");ctx.font="600 12px Inter,sans-serif";ctx.textAlign="right";ctx.textBaseline="top";ctx.fillText((o.now||"Одоо")+" "+hm(new Date(T0+now*3600e3)),n-6,a.top+6);ctx.restore()}};
-setInterval(()=>{if(document.hidden||!T0||RP)return;const nh=simNowH();
-  for(const k of["cRisk","cNews"]){const c=charts[k];if(!c?.canvas?.isConnected)continue;c.options.scales.x.min=nh-6;c.options.scales.x.max=nh+6;c.update("none")}},250);
+
 const base=(ymin,ymax,extra={})=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},
   plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:8,color:css("--mut")},grid:{display:false},border:{color:css("--line")}},
   y:{min:ymin,max:ymax,ticks:{color:css("--mut"),maxTicksLimit:5},grid:{color:css("--line")},border:{display:false}}},...extra});
