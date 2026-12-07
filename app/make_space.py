@@ -43,7 +43,8 @@ def env():
     for line in f.read_text().splitlines() if f.exists() else []:
         if "=" in line and not line.lstrip().startswith("#"):
             k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip().strip('"'))
+            if v.strip().strip('"'):          # an empty placeholder must not hide a later real value
+                os.environ.setdefault(k.strip(), v.strip().strip('"'))
 
 
 def build():

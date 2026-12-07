@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 for line in (ROOT / ".env").read_text().splitlines() if (ROOT / ".env").exists() else []:
     if "=" in line and not line.lstrip().startswith("#"):
         k, v = line.split("=", 1)
-        os.environ.setdefault(k.strip(), v.strip().strip('"'))
+        if v.strip().strip('"'):              # an empty placeholder must not hide a later real value
+            os.environ.setdefault(k.strip(), v.strip().strip('"'))
 
 NAMES = {"HR": "Зүрхний цохилт", "MAP": "Дундаж даралт", "SBP": "Систолын даралт", "DBP": "Диастолын даралт",
          "Resp": "Амьсгал", "Temp": "Биеийн хэм", "O2Sat": "SpO2", "ShockIndex": "Шокийн индекс",
@@ -240,7 +241,9 @@ def monitoring(ctx, chunks) -> str:
 
 
 def _post(url, body, headers, timeout=40):
-    req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", **headers})
+    # explicit User-Agent: Cloudflare (in front of Groq) rejects the default Python-urllib one (error 1010)
+    req = urllib.request.Request(url, json.dumps(body).encode(),
+                                 {"Content-Type": "application/json", "User-Agent": "SepSight/1.0", **headers})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.load(r)
