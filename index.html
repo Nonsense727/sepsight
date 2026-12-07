@@ -115,6 +115,10 @@ table.cat{width:100%;border-collapse:collapse;font-size:13px}table.cat th,table.
 table.cat th{position:sticky;top:0;background:var(--sf2);font-weight:600;font-size:12px;color:var(--mut);z-index:1}table.cat th button{all:unset;cursor:pointer;display:inline-flex;gap:3px;align-items:center}
 table.cat td.r,table.cat th.r{text-align:right}table.cat tr:hover td{background:var(--sf2)}table.cat td .tag{font-weight:500}
 .pager{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.rpbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:12px 14px;border-color:var(--warn);background:var(--warnbg)}
+.rpbar .rt{display:flex;gap:8px;align-items:center;font-weight:600}.rpbar .rt b{font:700 18px "Inter Tight",Inter,sans-serif}
+.rpbar input[type=range]{width:100%;accent-color:var(--warn);grid-column:1/-1;order:2}.rpbar .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;order:1}
+.rpbar .ticks{grid-column:1/-1;order:3;display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:-6px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 footer{padding:6px 18px 24px;color:var(--mut);font-size:12px;text-align:center}
@@ -137,7 +141,7 @@ footer{padding:6px 18px 24px;color:var(--mut);font-size:12px;text-align:center}
 <div class="summary" id="summary"></div>
 <div class="beds" id="beds"><div class="empty"><i data-lucide="monitor-off"></i>Өвчтөн алга. Mock мониторыг ажиллуулна уу.</div></div>
 </aside>
-<main class="detail" id="detail"><div class="panel empty"><i data-lucide="mouse-pointer-click"></i>Зүүн талаас өвчтөн сонгоно уу.</div></main>
+<main class="detail"><div class="panel rpbar" id="rpbar" hidden></div><div class="detail" id="detail"><div class="panel empty"><i data-lucide="mouse-pointer-click"></i>Зүүн талаас өвчтөн сонгоно уу.</div></div></main>
 <aside class="panel feed">
 <div class="ph"><i data-lucide="bell-ring"></i><h2>Нээлттэй дохио</h2><span class="tag none" id="nAlerts">0</span></div>
 <div class="list" id="alerts"><div class="empty"><i data-lucide="bell-off"></i>Дохио алга</div></div>
@@ -316,15 +320,44 @@ const ZONE={id:"zone",afterDatasetsDraw(c,_,o){const{ctx,chartArea:a,scales:{y}}
   if(o.due!=null&&o.due>x.min&&o.due<x.max){const dx=x.getPixelForValue(o.due);ctx.strokeStyle=css("--acc");ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(dx,a.top);ctx.lineTo(dx,a.bottom);ctx.stroke();
     ctx.fillStyle=css("--acc");ctx.textBaseline="bottom";ctx.fillText(hm(new Date(T0+o.due*3600e3)),dx+4,a.bottom-4)}
   ctx.setLineDash([]);ctx.strokeStyle=css("--ink");ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(n,a.top);ctx.lineTo(n,a.bottom);ctx.stroke();
-  ctx.fillStyle=css("--ink");ctx.font="600 12px Inter,sans-serif";ctx.textAlign="right";ctx.textBaseline="top";ctx.fillText("Одоо "+hm(new Date(T0+now*3600e3)),n-6,a.top+6);ctx.restore()}};
-setInterval(()=>{if(document.hidden||!T0)return;const nh=simNowH();
+  ctx.fillStyle=css("--ink");ctx.font="600 12px Inter,sans-serif";ctx.textAlign="right";ctx.textBaseline="top";ctx.fillText((o.now||"Одоо")+" "+hm(new Date(T0+now*3600e3)),n-6,a.top+6);ctx.restore()}};
+setInterval(()=>{if(document.hidden||!T0||RP)return;const nh=simNowH();
   for(const k of["cRisk","cNews"]){const c=charts[k];if(!c?.canvas?.isConnected)continue;c.options.scales.x.min=nh-6;c.options.scales.x.max=nh+6;c.update("none")}},250);
 const base=(ymin,ymax,extra={})=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},
   plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:8,color:css("--mut")},grid:{display:false},border:{color:css("--line")}},
   y:{min:ymin,max:ymax,ticks:{color:css("--mut"),maxTicksLimit:5},grid:{color:css("--line")},border:{display:false}}},...extra});
 function lastOf(series,maxH){const o=series||{};const hs=Object.keys(o).map(Number).filter(h=>h<=maxH);if(!hs.length)return null;const h=Math.max(...hs);return{h,v:o[h]}}
+// ---- record replay: rewatch a patient's stay hour by hour (same dashboard, as it looked then) ----
+let FULL=null,RP=null;   // RP = {pid, h, playing, speed, timer}
+function cut(f,h){const tEnd=new Date(f.first_ts).getTime()+(h+1)*3600e3,series={};
+  for(const[k,o]of Object.entries(f.series))series[k]=Object.fromEntries(Object.entries(o).filter(([x])=>+x<=h));
+  return{...f,series,scores:f.scores.filter(x=>x.hour<=h),alerts:f.alerts.filter(a=>a.hour!=null?a.hour<=h:new Date(a.ts).getTime()<tEnd)}}
+const rpRange=()=>{const hs=FULL.scores.map(x=>x.hour);return[Math.min(...hs),Math.max(...hs)]};
+function rpBar(){const b=$("rpbar");if(!RP||!FULL?.scores.length){b.hidden=true;return}
+  const[lo,hi]=rpRange(),t0=new Date(FULL.first_ts).getTime(),at=h=>fmt(new Date(t0+h*3600e3));b.hidden=false;
+  b.innerHTML=`<div class="rt"><i data-lucide="history"></i>Түүх <b class="num">${at(RP.h)}</b><span class="src">${RP.h-lo} / ${hi-lo} цаг</span></div>
+    <input type="range" id="rpR" min="${lo}" max="${hi}" step="1" value="${RP.h}" aria-label="Түүхийн цаг">
+    <div class="ctl"><button class="sm" id="rpPlay"><i data-lucide="${RP.playing?"pause":"play"}"></i>${RP.playing?"Зогсоох":"Тоглуулах"}</button>
+      <select id="rpSpd" class="sm" aria-label="Хурд">${[1,2,4].map(v=>`<option value="${v}" ${RP.speed===v?"selected":""}>${v} ц/сек</option>`).join("")}</select>
+      <button class="sm pri" id="rpLive"><i data-lucide="radio"></i>Шууд руу буцах</button></div>
+    <div class="ticks"><span>${at(lo)}</span><span>${at(hi)}</span></div>`;icons()}
+function rpSet(h){const[lo,hi]=rpRange();RP.h=Math.max(lo,Math.min(hi,h));D=cut(FULL,RP.h);draw();
+  const r=$("rpR");if(r&&document.activeElement!==r)r.value=RP.h;const t=document.querySelector("#rpbar .rt");
+  if(t){const t0=new Date(FULL.first_ts).getTime();t.querySelector("b").textContent=fmt(new Date(t0+RP.h*3600e3));t.querySelector(".src").textContent=`${RP.h-lo} / ${hi-lo} цаг`}}
+function rpPlay(on){RP.playing=on;clearInterval(RP.timer);
+  if(on){const[,hi]=rpRange();if(RP.h>=hi)rpSet(rpRange()[0]);RP.timer=setInterval(()=>{if(RP.h>=rpRange()[1]){rpPlay(false);return}rpSet(RP.h+1)},1000/RP.speed)}
+  rpBar()}
+function rpStart(){if(!FULL?.scores.length){toast("Түүх хараахан алга");return}const[lo,hi]=rpRange();
+  RP={pid:sel,h:Math.max(lo,hi-24),playing:false,speed:2,timer:null};rpBar();rpSet(RP.h)}
+function rpStop(){if(RP)clearInterval(RP.timer);RP=null;$("rpbar").hidden=true}
+document.addEventListener("input",e=>{if(e.target.id==="rpR"&&RP){if(RP.playing)rpPlay(false);rpSet(+e.target.value)}});
+document.addEventListener("change",e=>{if(e.target.id==="rpSpd"&&RP){RP.speed=+e.target.value;if(RP.playing)rpPlay(true)}});
 async function renderDetail(){
-  if(!sel)return;D=await API.patient(sel);if(!D)return;
+  if(!sel)return;if(RP&&RP.pid!==sel)rpStop();
+  const f=await API.patient(sel);if(!f)return;FULL=f;
+  if(RP){const[,hi]=rpRange();const r=$("rpR");if(r){r.max=hi;r.nextElementSibling?.nextElementSibling&&(document.querySelector("#rpbar .ticks span:last-child").textContent=fmt(new Date(new Date(f.first_ts).getTime()+hi*3600e3)))}D=cut(f,RP.h)}else D=f;
+  draw()}
+function draw(){
   const p=S.patients.find(x=>x.pid===sel)||{},s=D.scores.at(-1),t0=new Date(D.first_ts),tl=h=>hm(new Date(t0.getTime()+h*3600e3));
   const maxH=Math.max(0,...D.scores.map(x=>x.hour),...Object.values(D.series).flatMap(o=>Object.keys(o).map(Number)));
   const H=[...Array(maxH+1).keys()],labels=H.map(tl),byH=Object.fromEntries(D.scores.map(x=>[x.hour,x]));
@@ -352,7 +385,8 @@ async function renderDetail(){
     <div class="chips"><span class="chip"><i data-lucide="${p.mode==="ward"?"clipboard-pen":"monitor"}"></i>${p.mode==="ward"?"Энгийн тасаг · 2 цаг тутам":"ЭМТ · монитор"}</span>
     ${p.age!=null?`<span class="chip"><i data-lucide="user"></i>${esc(Math.round(p.age))} нас${p.gender!=null?", "+(p.gender===1?"эр":"эм"):""}</span>`:""}
     ${p.mode==="ward"&&p.next_due?`<span class="chip"><i data-lucide="clock"></i>Дараагийн хэмжилт ${hm(new Date(p.next_due))}</span>`:""}
-    ${SIM?.enabled&&!CLOUD?`<button class="sm" data-dis="${esc(sel)}"><i data-lucide="log-out"></i>Гаргах</button>`:""}</div></div>
+    <button class="sm" id="btnRp"><i data-lucide="history"></i>${RP?"Түүхийг хаах":"Түүх"}</button>
+    ${SIM?.enabled&&!CLOUD&&!RP?`<button class="sm" data-dis="${esc(sel)}"><i data-lucide="log-out"></i>Гаргах</button>`:""}</div></div>
     <div class="readouts"><div class="ro-box ${rc==="bad"?"bad":rc==="warn"?"warn":""}"><div class="k">Сепсисийн эрсдэл (ML)</div><div class="v num t-${rc}">${pct(s?.risk)}</div>
       <div class="d">${dl==null?"босго "+pct(S.threshold):`<i data-lucide="${dl>=0?"trending-up":"trending-down"}"></i>${dl>=0?"+":""}${dl.toFixed(1)} пункт / 6ц`}</div></div>
     <div class="ro-box ${lv&&lv[1]!=="ok"?lv[1]:""}"><div class="k">NEWS2</div><div class="v num t-${lv?lv[1]:"none"}">${s?esc(s.news2):"–"}</div><div class="d">${s?(s.level==="none"?"Эрсдэлгүй":lv[0]+" эрсдэл"):""}</div></div></div></section>
@@ -363,17 +397,17 @@ async function renderDetail(){
   <section class="panel pb"><div class="chd"><h3><i data-lucide="gauge"></i>NEWS2 оноо</h3><span class="src">эмнэлгийн хүснэгтийн дүрмээр</span>
     <span class="lg"><span><i class="sw" style="background:var(--ok)"></i>0–4</span><span><i class="sw" style="background:var(--warn)"></i>5–6 / нэг үзүүлэлт 3</span><span><i class="sw" style="background:var(--bad)"></i>≥7</span>${p.mode==="ward"?`<span><i class="sw d" style="border-color:var(--acc)"></i>дараагийн хэмжилт</span>`:""}</span></div>
     <div class="fig mid"><canvas id="cNews"></canvas></div></section>
-  <section class="panel pb"><div class="expl">${explain(s)}</div><div id="gx">${gxHtml(sel,s)}</div></section>
+  <section class="panel pb"><div class="expl">${explain(s)}</div>${RP?'<div class="src" style="margin-top:8px">Түүхийн горим: тэр цагийн оноо, хэмжилтийг харуулж байна. GenAI тайлбар шууд горимд гарна.</div>':`<div id="gx">${gxHtml(sel,s)}</div>`}</section>
   <section class="vitals">${tiles}</section>${subs}
   <div class="grid2"><section class="panel pb"><h3 style="margin:0 0 10px;font-size:13px">Эрсдэлд нөлөөлж буй шинж (SHAP) · <span class="t-ok">← бууруулсан</span> | <span class="t-bad">өсгөсөн →</span></h3><ul class="drv" id="drv"></ul></section>
   <section class="panel"><div class="ph"><i data-lucide="history"></i><h2>Энэ өвчтөний дохио</h2></div><div id="pal"></div></section></div>`;
   const mlH=new Set(D.alerts.filter(a=>a.kind==="ml").map(a=>a.hour));
-  T0=t0.getTime();const nowH=simNowH(),win=D.scores.filter(x=>x.hour>=nowH-7);
+  T0=t0.getTime();const nowH=RP?RP.h:simNowH(),win=D.scores.filter(x=>x.hour>=nowH-7);
   // 6 h forecast: flat from the last risk, 80 % band = per-horizon 10th/90th pct of the logit change on hospital B
   // (scripts/forecast_backtest.py; a damped trend did not beat this).
   const fc=s?FQ.map(([lo,hi],k)=>{const z=Math.log(Math.min(Math.max(s.risk,1e-4),1-1e-4)/(1-Math.min(Math.max(s.risk,1e-4),1-1e-4))),sg=v=>100/(1+Math.exp(-v));return{x:s.hour+k,m:s.risk*100,lo:sg(z+lo),hi:sg(z+hi)}}):[];
   const ymax=Math.min(100,Math.ceil(Math.max(S.threshold*250,...win.map(x=>x.risk*115),...fc.map(f=>f.hi*1.05))/5)*5);
-  const dueH=p.mode==="ward"&&p.next_due?(new Date(p.next_due).getTime()-T0)/3600e3:null;
+  const dueH=!RP&&p.mode==="ward"&&p.next_due?(new Date(p.next_due).getTime()-T0)/3600e3:null;
   const xs=()=>({type:"linear",min:nowH-6,max:nowH+6,ticks:{stepSize:1,autoSkip:true,maxTicksLimit:13,color:css("--mut"),callback:v=>Number.isInteger(v)?tl(v):""},grid:{color:css("--line"),drawTicks:false},border:{color:css("--line")}});
   const tt=c=>tl(Math.round(c[0].parsed.x));
   chart("cRisk",{type:"line",data:{datasets:[
@@ -383,24 +417,24 @@ async function renderDetail(){
     {data:fc.map(f=>({x:f.x,y:+f.lo.toFixed(2)})),borderWidth:0,pointRadius:0,fill:false,tension:.3},
     {data:fc.map(f=>({x:f.x,y:+f.m.toFixed(2),lo:f.lo,hi:f.hi})),borderColor:css("--acc"),borderDash:[6,5],borderWidth:2.5,pointRadius:0,fill:false,order:-1}]},
     options:{...base(0,ymax),scales:{x:xs(),y:{min:0,max:ymax,ticks:{color:css("--mut"),maxTicksLimit:6,callback:v=>v+"%"},grid:{color:css("--line")},border:{display:false}}},
-      plugins:{legend:{display:false},zone:{thr:S.threshold*100,label:"таамаг"},tooltip:{filter:c=>c.datasetIndex===0||(c.datasetIndex===4&&c.dataIndex>0),callbacks:{title:tt,label:c=>c.datasetIndex===4?`Таамаг ${c.parsed.y.toFixed(1)}% (80%: ${c.raw.lo.toFixed(1)}–${c.raw.hi.toFixed(1)}%)`:`Эрсдэл ${c.parsed.y.toFixed(1)}%`}}}},plugins:[ZONE]});
+      plugins:{legend:{display:false},zone:{thr:S.threshold*100,label:"таамаг",now:RP?"Тэр үед":"Одоо"},tooltip:{filter:c=>c.datasetIndex===0||(c.datasetIndex===4&&c.dataIndex>0),callbacks:{title:tt,label:c=>c.datasetIndex===4?`Таамаг ${c.parsed.y.toFixed(1)}% (80%: ${c.raw.lo.toFixed(1)}–${c.raw.hi.toFixed(1)}%)`:`Эрсдэл ${c.parsed.y.toFixed(1)}%`}}}},plugins:[ZONE]});
   const col={none:css("--ok"),low:css("--ok"),medium:css("--warn"),high:css("--bad")};
   chart("cNews",{type:"bar",data:{datasets:[{data:D.scores.map(x=>({x:x.hour,y:x.news2})),backgroundColor:D.scores.map(x=>col[x.level]),borderRadius:4,barThickness:"flex",maxBarThickness:30,minBarLength:3}]},
     options:{...base(0,Math.max(8,...win.map(x=>x.news2+1))),scales:{x:{...xs(),offset:false},y:{min:0,max:Math.max(8,...win.map(x=>x.news2+1)),ticks:{color:css("--mut"),stepSize:2},grid:{color:css("--line")},border:{display:false}}},
-      plugins:{legend:{display:false},zone:{due:dueH,label:p.mode==="ward"?"дараагийн хэмжилт хүлээгдэж байна":"мониторын дараагийн утга"},tooltip:{callbacks:{title:tt,label:c=>`NEWS2 ${c.parsed.y}`}}}},plugins:[ZONE]});
+      plugins:{legend:{display:false},zone:{due:dueH,label:RP?"":p.mode==="ward"?"дараагийн хэмжилт хүлээгдэж байна":"мониторын дараагийн утга",now:RP?"Тэр үед":"Одоо"},tooltip:{callbacks:{title:tt,label:c=>`NEWS2 ${c.parsed.y}`}}}},plugins:[ZONE]});
   const mx=Math.max(1e-9,...(s?.drivers||[]).map(d=>Math.abs(d.shap)));
   $("drv").innerHTML=s?s.drivers.map(d=>{const w=Math.max(4,Math.abs(d.shap)/mx*50);return`<li><span class="nm">${esc(label(d.feature))}<small>утга: ${d.value==null?"хэмжээгүй":esc(d.value)}</small></span>
     <span class="div"><i class="${d.shap>0?"up":"dn"}" style="width:${w}%"></i></span></li>`}).join(""):"";
   $("pal").innerHTML=D.alerts.length?[...D.alerts].reverse().slice(0,30).map(a=>{const k=KIND[a.kind]||[a.kind,"bell"];
     return`<div class="al ${esc(a.kind)}"><span class="ic"><i data-lucide="${k[1]}"></i></span><div><div class="t">${esc(k[0])}</div><div class="m">${esc(a.message)}</div><div class="w"><span>${fmt(a.ts)}</span><span>${a.status==="open"?"нээлттэй":"танилцсан"}</span></div></div></div>`}).join("")
     :`<div class="empty"><i data-lucide="bell-off"></i>Дохио гараагүй</div>`;
-  icons();autoGx(sel);
+  icons();if(!RP)autoGx(sel);
 }
 async function refresh(){
   try{S=await API.patients()}catch(e){console.warn(e);return}
   noteClock(S.clock);
   $("clock").textContent=fmt(S.clock);
-  if(sel&&!S.patients.some(p=>p.pid===sel))sel=null;
+  if(sel&&!S.patients.some(p=>p.pid===sel)){sel=null;rpStop()}
   if(PEND&&S.patients.some(p=>p.pid===PEND)){sel=PEND;PEND=null}
   if(sel){const p=S.patients.find(x=>x.pid===sel);if(p)TAB=p.mode==="ward"?"ward":"icu"}
   if(!sel){const p=S.patients.find(x=>(x.mode==="ward"?"ward":"icu")===TAB)||S.patients[0];if(p){sel=p.pid;TAB=p.mode==="ward"?"ward":"icu"}}
@@ -414,6 +448,9 @@ function connect(){
 document.addEventListener("pointerdown",e=>{const b=e.target.closest("button[data-pid]");if(b&&e.button===0){sel=b.dataset.pid;renderBeds();renderDetail()}});
 document.addEventListener("click",async e=>{
   if(e.target.closest("#btnGx")){runGx();return}
+  if(e.target.closest("#btnRp")){if(RP){rpStop();draw()}else rpStart();return}
+  if(e.target.closest("#rpPlay")){rpPlay(!RP.playing);return}
+  if(e.target.closest("#rpLive")){rpStop();renderDetail();return}
   const t=e.target.closest("[data-tab]");if(t){TAB=t.dataset.tab;const p=S.patients.find(x=>(x.mode==="ward"?"ward":"icu")===TAB);sel=p?p.pid:null;renderBeds();if(sel)renderDetail();else $("detail").innerHTML='<div class="panel empty">Энэ хэсэгт өвчтөн алга.</div>';return}
   const ds=e.target.closest("[data-dis]");if(ds){if(!confirm(`${ds.dataset.dis} өвчтөнийг гаргах уу? Ор суллагдана.`))return;
     const r=await fetch("/api/sim/discharge/"+encodeURIComponent(ds.dataset.dis),{method:"POST"});toast(r.ok?"Гаргалаа":"Гаргаж чадсангүй");sel=null;setTimeout(soon,800);return}
