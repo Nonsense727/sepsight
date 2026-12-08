@@ -325,11 +325,14 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
             print("Supabase sync on:", gw.sync.url)
         if sim:
             wipe()                       # the simulator owns the data: start clean
-            sim.start()
-            if sim_demo:                 # the 8 patients of the demo dashboard: 4 ICU + 4 ward
+            if sim_demo:                 # the 8 demo patients first (before autofill can take their beds)
                 ids = [p["source_id"] for p in json.load(open(Path(__file__).resolve().parents[2] / "demo" / "demo_data.json"))["patients"]]
                 for i, pid in enumerate(ids[:8]):
-                    sim.admit(pid, "icu" if i < 4 else "ward")
+                    try:
+                        sim.admit(pid, "icu" if i < 4 else "ward")
+                    except ValueError as e:      # never block the gateway start
+                        print("sim demo admit:", pid, e)
+            sim.start()
             print(f"simulator on: {sim.speed:g} s per simulated hour, autofill {sim.autofill}")
         yield
         server.close()
