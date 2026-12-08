@@ -196,7 +196,7 @@ footer{padding:6px 18px 24px;color:var(--mut);font-size:12px;text-align:center}
 </dialog>
 <dialog id="hand" class="big">
 <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h2>Ээлж хүлээлцэх (ISBAR)</h2>
-<div class="src">Өвчтөн бүрийн сүүлийн тайлан. 08:00 ба 20:00-д автоматаар гарна. I ба R-ийг код, S, B, A-г GenAI бичиж кодоор шалгагдана.</div></div>
+<div class="src">Өвчтөн бүрийн сүүлийн тайлан<span id="handAuto">, 08:00 ба 20:00-д автоматаар гарна</span>. I ба R-ийг код, S, B, A-г GenAI бичиж кодоор шалгагдана.</div></div>
 <button type="button" class="sm" id="handAll"><i data-lucide="refresh-cw"></i>Бүгдийг шинэчлэх</button>
 <button type="button" class="sm" id="handPrint"><i data-lucide="printer"></i>Хэвлэх</button>
 <button type="button" class="sm" id="handClose"><i data-lucide="x"></i>Хаах</button></div>
@@ -381,14 +381,14 @@ function isbarBody(r){
 function isbarHtml(pid){const r=ISB[pid];
   const btn=`<button class="sm" id="btnIsbar"><i data-lucide="file-plus"></i>${r?"Шинэчлэх":"ISBAR гаргах"}</button>`;
   return`<div class="chd"><h3><i data-lucide="clipboard-list"></i>Ээлжийн тайлан (ISBAR)</h3><span class="lg">${btn}</span></div>
-    ${r?isbarBody(r):'<div class="src">Тайлан алга. 08:00 ба 20:00-д автоматаар гарна, эсвэл одоо гаргана уу.</div>'}`}
+    ${r?isbarBody(r):`<div class="src">Тайлан алга. ${S.isbar_auto===false?"Товч дарж гаргана уу.":"08:00 ба 20:00-д автоматаар гарна, эсвэл одоо гаргана уу."}</div>`}`}
 async function loadIsbar(pid){if(CLOUD)return;try{const r=await fetch(`/api/patients/${encodeURIComponent(pid)}/isbar`);ISB[pid]=r.ok?await r.json():null}catch(e){return}
   if(sel===pid&&$("isbar")){$("isbar").innerHTML=isbarHtml(pid);icons()}}
 async function newIsbar(){const pid=sel,b=$("btnIsbar");if(b){b.disabled=true;b.innerHTML='<i data-lucide="loader"></i>Бэлдэж байна…';icons()}
   const r=await fetch(`/api/patients/${encodeURIComponent(pid)}/isbar`,{method:"POST"});
   if(r.ok)ISB[pid]=await r.json();else toast("Тайлан гаргаж чадсангүй");
   if(sel===pid&&$("isbar")){$("isbar").innerHTML=isbarHtml(pid);icons()}}
-async function openHand(){const list=await(await fetch("/api/isbar")).json();
+async function openHand(){const list=await(await fetch("/api/isbar")).json();$("handAuto").textContent=S.isbar_auto===false?" (энэ демо дээр зөвхөн товчоор)":", 08:00 ба 20:00-д автоматаар гарна";
   $("handBody").innerHTML=list.length?list.map(x=>`<div class="hcard"><h4>${esc(x.bed)} <span class="src">${esc(x.pid)} · ${x.mode==="ward"?"тасаг":"ЭМТ"}</span></h4>
     ${x.report?isbarBody(x.report):'<div class="src">Тайлан алга</div>'}</div>`).join(""):'<div class="empty">Өвчтөн алга</div>';
   if(!$("hand").open)$("hand").showModal();icons()}

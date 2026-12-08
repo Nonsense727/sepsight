@@ -100,7 +100,9 @@ def render(method, path, body=None):
 def deploy(name, region="oregon"):
     push_branch()
     env = [{"key": k, "value": os.environ[k]} for k in SECRETS if os.environ.get(k)]
-    env += [{"key": "SIM_SPEED", "value": "30"}, {"key": "PUBLIC_DEMO", "value": "1"}]
+    env += [{"key": "SIM_SPEED", "value": "30"}, {"key": "PUBLIC_DEMO", "value": "1"},
+            {"key": "ISBAR_AUTO", "value": "0"},       # handover reports on request only
+            {"key": "RAG_AUTO_MODE", "value": "viewed"}]   # explain an alert when its patient is opened (free Gemini quota)
     found = [x["service"] for x in render("GET", f"/services?name={name}&limit=20") if x["service"]["name"] == name]
     if found:
         sid = found[0]["id"]

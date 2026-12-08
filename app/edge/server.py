@@ -66,6 +66,11 @@ class Gateway:
         self.sync = Sync(self.db) if Sync.enabled() else None
         self.explain_q: asyncio.Queue | None = None     # ML alerts waiting for an automatic GenAI explanation
         self.isbar_q: asyncio.Queue | None = None       # (pid, shift end) waiting for a handover report
+        # ISBAR_AUTO=0: reports only on request (the public demo saves the free LLM quota)
+        self.isbar_auto = os.environ.get("ISBAR_AUTO", "1") == "1"
+        # RAG_AUTO_MODE: "all" explains every ML alert; "viewed" only when someone opens that patient
+        self.explain_mode = os.environ.get("RAG_AUTO_MODE", "all")
+        self.explain_pending: set = set()
 
     def save_explanation(self, pid, hour, out):
         self.db.execute("INSERT OR REPLACE INTO explanations VALUES(?,?,?,?,?)",
@@ -81,6 +86,7 @@ class Gateway:
         without clicking. Spaced out to stay inside the free LLM quota; cached per patient-hour."""
         while True:
             pid, hour = await self.explain_q.get()
+            self.explain_pending.discard((pid, hour))
             if self.db.execute("SELECT 1 FROM explanations WHERE pid=? AND hour=? AND kb_version=?",
                                (pid, hour, self.kb.version)).fetchone():
                 continue
@@ -245,7 +251,7 @@ class Gateway:
                               (pid, hour, _iso(when), kind, level, msg))
         self.push_alert(cur.lastrowid)
         self.db.commit()
-        if kind == "ml" and self.explain_q is not None:
+        if kind == "ml" and self.explain_q is not None and self.explain_mode == "all":
             self.explain_q.put_nowait((pid, hour))
         self.emit("alert", {"id": cur.lastrowid, "pid": pid, "alert_kind": kind, "message": msg})
 
@@ -254,7 +260,7 @@ class Gateway:
         if self.clock and when <= self.clock:
             return
         prev, self.clock = self.clock, when
-        if prev and self.isbar_q is not None:      # a shift ended between the last tick and now
+        if prev and self.isbar_q is not None and self.isbar_auto:   # a shift ended since the last tick
             for h in SHIFT_ENDS:
                 b = when.replace(hour=h, minute=0, second=0, microsecond=0)
                 for end in (b - timedelta(days=1), b):
@@ -385,7 +391,7 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
                         "score": None if s is None else {"hour": s["hour"], "ts": s["ts"], "risk": s["risk"], "news2": s["news2"],
                                                          "level": s["level"], "news": json.loads(s["news_missing"]),
                                                          "drivers": json.loads(s["drivers"])}})
-        return {"clock": _iso(gw.clock), "threshold": engine.THRESHOLD, "patients": out}
+        return {"clock": _iso(gw.clock), "threshold": engine.THRESHOLD, "isbar_auto": gw.isbar_auto, "patients": out}
 
     @app.get("/api/patients/{pid}")
     async def patient(pid: str):
@@ -446,6 +452,12 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
                 raise HTTPException(404, "оноо алга")
             hour = row[0]
         if cached_only:   # latest stored explanation (e.g. made automatically for an ML alert), never calls the LLM
+            if gw.explain_mode == "viewed" and gw.explain_q is not None:   # a nurse opened this patient: explain its latest ML alert
+                a = gw.db.execute("SELECT MAX(hour) FROM alerts WHERE pid=? AND kind='ml'", (pid,)).fetchone()[0]
+                if a is not None and (pid, a) not in gw.explain_pending and not gw.db.execute(
+                        "SELECT 1 FROM explanations WHERE pid=? AND hour=? AND kb_version=?", (pid, a, gw.kb.version)).fetchone():
+                    gw.explain_pending.add((pid, a))
+                    gw.explain_q.put_nowait((pid, a))
             c = gw.db.execute("SELECT payload FROM explanations WHERE pid=? AND kb_version=? ORDER BY hour DESC LIMIT 1",
                               (pid, gw.kb.version)).fetchone()
             if not c:
