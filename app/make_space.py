@@ -102,7 +102,8 @@ def deploy(name, region="oregon"):
     env = [{"key": k, "value": os.environ[k]} for k in SECRETS if os.environ.get(k)]
     env += [{"key": "SIM_SPEED", "value": "30"}, {"key": "PUBLIC_DEMO", "value": "1"},
             {"key": "ISBAR_AUTO", "value": "0"},       # handover reports on request only
-            {"key": "RAG_AUTO_MODE", "value": "viewed"}]   # explain an alert when its patient is opened (free Gemini quota)
+            {"key": "RAG_AUTO_MODE", "value": "viewed"},   # explain an alert when its patient is opened (free Gemini quota)
+            {"key": "SIM_RESET_H", "value": "240"}]        # start the demo over every 10 simulated days (2 h): small database
     found = [x["service"] for x in render("GET", f"/services?name={name}&limit=20") if x["service"]["name"] == name]
     if found:
         sid = found[0]["id"]

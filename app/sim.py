@@ -137,6 +137,12 @@ class Simulator(threading.Thread):
     def reset(self):
         self.q.put(("reset", None))
 
+    def reset_now(self):
+        """Forget every stay at once (called by the gateway's periodic demo reset, after it wiped the data)."""
+        with self.lock:
+            self.stays.clear()
+            self.used.clear()
+
     # ---- simulator thread ----
     def clock(self, h=0.0):
         return self.base + timedelta(hours=self.g + h)
@@ -230,6 +236,8 @@ class Simulator(threading.Thread):
             with self.lock:
                 live = [s for s in self.stays.values() if s.rec is not None]
             for s in live:
+                if s.pid not in self.stays:      # removed by a reset while this tick was running
+                    continue
                 try:
                     if s.k > s.rec.index.max():
                         self._discharge(s.pid, self.clock(-0.5))   # record ended

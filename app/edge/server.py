@@ -361,8 +361,7 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
             gw.db.commit()
             gw.sync_task = asyncio.create_task(gw.sync.run())  # keep a reference
             print("Supabase sync on:", gw.sync.url)
-        if sim:
-            wipe()                       # the simulator owns the data: start clean
+        def demo_admits():
             if sim_demo:                 # the 8 demo patients first (before autofill can take their beds)
                 ids = [p["source_id"] for p in json.load(open(Path(__file__).resolve().parents[2] / "demo" / "demo_data.json"))["patients"]]
                 for i, pid in enumerate(ids[:8]):
@@ -370,7 +369,26 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
                         sim.admit(pid, "icu" if i < 4 else "ward")
                     except ValueError as e:      # never block the gateway start
                         print("sim demo admit:", pid, e)
+
+        async def periodic_reset(every_h: int):
+            """Kept awake 24/7 (uptime pings), the demo would fill the free database: start over every N simulated hours."""
+            last = sim.g
+            while True:
+                await asyncio.sleep(30)
+                if sim.g - last >= every_h:
+                    last = sim.g
+                    sim.reset_now()
+                    wipe()
+                    demo_admits()
+                    print(f"demo reset after {every_h} simulated hours")
+
+        if sim:
+            wipe()                       # the simulator owns the data: start clean
+            demo_admits()
             sim.start()
+            reset_h = int(os.environ.get("SIM_RESET_H", "0"))
+            if reset_h:
+                gw.reset_task = asyncio.create_task(periodic_reset(reset_h))
             print(f"simulator on: {sim.speed:g} s per simulated hour, autofill {sim.autofill}")
         yield
         server.close()
