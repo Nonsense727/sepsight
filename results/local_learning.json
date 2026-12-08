@@ -1,0 +1,260 @@
+{
+ "future_patients": 10000,
+ "future_hours": 378959,
+ "local_patients_total": 10000,
+ "steps": [
+  {
+   "N": 0,
+   "base": {
+    "AUROC": 0.7867,
+    "AUPRC": 0.0606,
+    "AUROC_clean": 0.7636,
+    "AUPRC_clean": 0.0372,
+    "at_9pct_FP_all": {
+     "TP": 234,
+     "septic": 565,
+     "FP": 851,
+     "sens": 0.4142,
+     "PPV": 0.2157
+    },
+    "at_9pct_FP_clean": {
+     "TP": 101,
+     "septic": 383,
+     "FP": 851,
+     "sens": 0.2637,
+     "PPV": 0.1061
+    }
+   }
+  },
+  {
+   "N": 100,
+   "local_septic": 4,
+   "threshold": {
+    "t": 0.0638,
+    "future_FP_share": 0.0857,
+    "future_TP": 229,
+    "septic": 565
+   },
+   "warm": {
+    "extra_trees": [
+     300,
+     299
+    ],
+    "AUROC": 0.7502,
+    "AUPRC": 0.0399,
+    "AUROC_clean": 0.7401,
+    "AUPRC_clean": 0.0281,
+    "at_9pct_FP_all": {
+     "TP": 167,
+     "septic": 565,
+     "FP": 851,
+     "sens": 0.2956,
+     "PPV": 0.164
+    },
+    "at_9pct_FP_clean": {
+     "TP": 81,
+     "septic": 383,
+     "FP": 851,
+     "sens": 0.2115,
+     "PPV": 0.0869
+    }
+   }
+  },
+  {
+   "N": 300,
+   "local_septic": 17,
+   "threshold": {
+    "t": 0.0589,
+    "future_FP_share": 0.1032,
+    "future_TP": 248,
+    "septic": 565
+   },
+   "warm": {
+    "extra_trees": [
+     4,
+     4
+    ],
+    "AUROC": 0.7909,
+    "AUPRC": 0.0621,
+    "AUROC_clean": 0.7692,
+    "AUPRC_clean": 0.0387,
+    "at_9pct_FP_all": {
+     "TP": 238,
+     "septic": 565,
+     "FP": 851,
+     "sens": 0.4212,
+     "PPV": 0.2185
+    },
+    "at_9pct_FP_clean": {
+     "TP": 104,
+     "septic": 383,
+     "FP": 851,
+     "sens": 0.2715,
+     "PPV": 0.1089
+    }
+   }
+  },
+  {
+   "N": 1000,
+   "local_septic": 67,
+   "threshold": {
+    "t": 0.0651,
+    "future_FP_share": 0.0817,
+    "future_TP": 224,
+    "septic": 565
+   },
+   "warm": {
+    "extra_trees": [
+     23,
+     8
+    ],
+    "AUROC": 0.7996,
+    "AUPRC": 0.0675,
+    "AUROC_clean": 0.7794,
+    "AUPRC_clean": 0.0416,
+    "at_9pct_FP_all": {
+     "TP": 251,
+     "septic": 565,
+     "FP": 851,
+     "sens": 0.4442,
+     "PPV": 0.2278
+    },
+    "at_9pct_FP_clean": {
+     "TP": 111,
+     "septic": 383,
+     "FP": 851,
+     "sens": 0.2898,
+     "PPV": 0.1154
+    }
+   },
+   "retrain_A_plus_local": {
+    "AUROC": 0.7991,
+    "AUPRC": 0.0728,
+    "AUROC_clean": 0.7695,
+    "AUPRC_clean": 0.0382,
+    "at_9pct_FP_all": {
+     "TP": 238,
+     "septic": 565,
+     "FP": 851,
+     "sens": 0.4212,
+     "PPV": 0.2185
+    },
+    "at_9pct_FP_clean": {
+     "TP": 91,
+     "septic": 383,
+     "FP": 851,
+     "sens": 0.2376,
+     "PPV": 0.0966
+    }
+   }
+  },
+  {
+   "N": 3000,
+   "local_septic": 181,
+   "threshold": {
+    "t": 0.0607,
+    "future_FP_share": 0.0959,
+    "future_TP": 242,
+    "septic": 565
+   },
+   "warm": {
+    "extra_trees": [
+     122,
+     54
+    ],
+    "AUROC": 0.8236,
+    "AUPRC": 0.085,
+    "AUROC_clean": 0.8066,
+    "AUPRC_clean": 0.0519,
+    "at_9pct_FP_all": {
+     "TP": 260,
+     "septic": 565,
+     "FP": 851,
+     "sens": 0.4602,
+     "PPV": 0.234
+    },
+    "at_9pct_FP_clean": {
+     "TP": 118,
+     "septic": 383,
+     "FP": 851,
+     "sens": 0.3081,
+     "PPV": 0.1218
+    }
+   },
+   "retrain_A_plus_local": {
+    "AUROC": 0.8166,
+    "AUPRC": 0.0802,
+    "AUROC_clean": 0.7913,
+    "AUPRC_clean": 0.0425,
+    "at_9pct_FP_all": {
+     "TP": 263,
+     "septic": 565,
+     "FP": 851,
+     "sens": 0.4655,
+     "PPV": 0.2361
+    },
+    "at_9pct_FP_clean": {
+     "TP": 108,
+     "septic": 383,
+     "FP": 851,
+     "sens": 0.282,
+     "PPV": 0.1126
+    }
+   }
+  },
+  {
+   "N": 10000,
+   "local_septic": 577,
+   "threshold": {
+    "t": 0.0622,
+    "future_FP_share": 0.0906,
+    "future_TP": 235,
+    "septic": 565
+   },
+   "warm": {
+    "extra_trees": [
+     216,
+     271
+    ],
+    "AUROC": 0.8397,
+    "AUPRC": 0.0945,
+    "AUROC_clean": 0.8273,
+    "AUPRC_clean": 0.0583,
+    "at_9pct_FP_all": {
+     "TP": 287,
+     "septic": 565,
+     "FP": 851,
+     "sens": 0.508,
+     "PPV": 0.2522
+    },
+    "at_9pct_FP_clean": {
+     "TP": 139,
+     "septic": 383,
+     "FP": 851,
+     "sens": 0.3629,
+     "PPV": 0.1404
+    }
+   },
+   "retrain_A_plus_local": {
+    "AUROC": 0.8294,
+    "AUPRC": 0.0883,
+    "AUROC_clean": 0.8093,
+    "AUPRC_clean": 0.0471,
+    "at_9pct_FP_all": {
+     "TP": 286,
+     "septic": 565,
+     "FP": 851,
+     "sens": 0.5062,
+     "PPV": 0.2515
+    },
+    "at_9pct_FP_clean": {
+     "TP": 127,
+     "septic": 383,
+     "FP": 851,
+     "sens": 0.3316,
+     "PPV": 0.1299
+    }
+   }
+  }
+ ]
+}
