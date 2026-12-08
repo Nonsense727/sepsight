@@ -304,7 +304,7 @@ async function autoGx(pid){
 function chart(id,cfg){if(charts[id])charts[id].destroy();const c=$(id);if(c)charts[id]=new Chart(c,cfg)}
 // Chart window is anchored at the gateway clock and moves only when new data arrives
 // (the replay bar is for scrolling through time).
-const FQ=[[0,0],[-.2768,.2721],[-.3982,.3798],[-.4928,.4703],[-.5704,.5446],[-.6369,.6111],[-.6998,.6826]];
+const FQ=[[0,0],[-.2675,.2612],[-.375,.3561],[-.453,.4328],[-.5144,.4915],[-.5659,.5419],[-.6121,.5872]];
 let T0=0;const CK={sim:null};
 function noteClock(iso){if(iso)CK.sim=new Date(iso).getTime()}
 const simNowH=()=>CK.sim==null?Math.max(0,...(D?.scores||[]).map(x=>x.hour)):(CK.sim-T0)/3600e3;
@@ -390,7 +390,7 @@ function draw(){
   <section class="panel pb"><div class="chd"><h3><i data-lucide="activity"></i>Эрсдэлийн чиг (ML)</h3><span class="src">сүүлийн 6 цаг · дараагийн 6 цаг</span>
     <span class="lg"><span><i class="sw" style="background:var(--acc)"></i>эрсдэл</span><span><i class="sw d"></i>дохионы босго</span><span><i class="sw c"></i>ML дохио</span><span><i class="sw" style="background:none;border-top:2px dashed var(--acc);height:0"></i>таамаг</span><span><i class="sw f"></i>80% хүрээ</span></span></div>
     <div class="fig big"><canvas id="cRisk"></canvas></div>
-    <div class="about"><i data-lucide="info"></i><span>Одоогийн оноо = <b>дараагийн 6 цагт</b> сепсисийн шалгуур хангагдах магадлал. Тасархай шугам, сүүдэр: эрсдэлийн цаашдын 6 цагийн таамаг, 80% хүрээтэй. B эмнэлгийн 10,000 өвчтөн дээр шалгахад бодит эрсдэл 80% тохиолдолд энэ хүрээнд орсон. Шугаман чиг үргэлжлүүлэх нь "одоогийн түвшиндээ үлдэнэ" гэснээс нарийвчлал муу гарсан тул төв шугам тэгш. LightGBM, сургалтад ороогүй эмнэлэг дээр AUROC 0.805. Оноо калибровкгүй, онош биш.</span></div></section>
+    <div class="about"><i data-lucide="info"></i><span>Одоогийн оноо = <b>дараагийн 6 цагт</b> сепсисийн шалгуур хангагдах магадлал. Тасархай шугам, сүүдэр: эрсдэлийн цаашдын 6 цагийн таамаг, 80% хүрээтэй. B эмнэлгийн 10,000 өвчтөн дээр шалгахад бодит эрсдэл 80% тохиолдолд энэ хүрээнд орсон. Шугаман чиг үргэлжлүүлэх нь "одоогийн түвшиндээ үлдэнэ" гэснээс нарийвчлал муу гарсан тул төв шугам тэгш. LightGBM; хэвтсэн хугацааг (ICULOS) өгөгдлийн артефакт тул тооцдоггүй. Сургалтад ороогүй эмнэлэг дээр AUROC 0.787 (артефактгүй цаг дээр 0.760). Оноо калибровкгүй, онош биш.</span></div></section>
   <section class="panel pb"><div class="chd"><h3><i data-lucide="gauge"></i>NEWS2 оноо</h3><span class="src">эмнэлгийн хүснэгтийн дүрмээр</span>
     <span class="lg"><span><i class="sw" style="background:var(--ok)"></i>0–4</span><span><i class="sw" style="background:var(--warn)"></i>5–6 / нэг үзүүлэлт 3</span><span><i class="sw" style="background:var(--bad)"></i>≥7</span>${p.mode==="ward"?`<span><i class="sw d" style="border-color:var(--acc)"></i>дараагийн хэмжилт</span>`:""}</span></div>
     <div class="fig mid"><canvas id="cNews"></canvas></div></section>
