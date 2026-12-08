@@ -547,7 +547,7 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
             raise HTTPException(404, "simulator is off (start the gateway with --sim)")
         return sim
 
-    @app.get("/api/sim")
+    @app.api_route("/api/sim", methods=["GET", "HEAD"])    # HEAD: uptime monitors (UptimeRobot free plan)
     async def sim_status():
         return sim.status() if sim else {"enabled": False}
 
