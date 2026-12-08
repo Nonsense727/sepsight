@@ -260,16 +260,28 @@ def call_llm(system: str, user: str) -> tuple[str, str]:
     """-> (provider:model, raw JSON text). Tries Gemini, then Groq."""
     errors = []
     if os.environ.get("GEMINI_API_KEY"):
-        model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
-        try:
-            r = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                      {"systemInstruction": {"parts": [{"text": system}]},
-                       "contents": [{"role": "user", "parts": [{"text": user}]}],
-                       "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2}},
-                      {"x-goog-api-key": os.environ["GEMINI_API_KEY"]})
-            return f"gemini:{model}", r["candidates"][0]["content"]["parts"][0]["text"]
-        except (urllib.error.URLError, KeyError, IndexError, TimeoutError) as e:
-            errors.append(f"gemini: {e}")
+        # several Gemini models: a busy model (503) or a spent quota (429) moves on to the next;
+        # a refused location (400) applies to all of them, so go straight to Groq
+        models = os.environ.get("GEMINI_MODELS", os.environ.get("GEMINI_MODEL", "") or
+                                "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest").split(",")
+        for model in [m.strip() for m in models if m.strip()]:
+            for attempt in range(2):
+                try:
+                    r = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                              {"systemInstruction": {"parts": [{"text": system}]},
+                               "contents": [{"role": "user", "parts": [{"text": user}]}],
+                               "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2}},
+                              {"x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+                    return f"gemini:{model}", r["candidates"][0]["content"]["parts"][0]["text"]
+                except (urllib.error.URLError, KeyError, IndexError, TimeoutError) as e:
+                    errors.append(f"gemini {model}: {e}")
+                    busy = any(c in str(e) for c in ("HTTP 503", "HTTP 500", "timed out"))
+                    if busy and attempt == 0:
+                        time.sleep(3)               # transient overload: one retry on the same model
+                        continue
+                    break
+            if "HTTP 400" in errors[-1] and "location" in errors[-1].lower():
+                break
     if os.environ.get("GROQ_API_KEY"):
         model = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
         try:

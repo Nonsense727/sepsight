@@ -97,7 +97,7 @@ def render(method, path, body=None):
         return json.loads(r.read() or b"null")
 
 
-def deploy(name):
+def deploy(name, region="oregon"):
     push_branch()
     env = [{"key": k, "value": os.environ[k]} for k in SECRETS if os.environ.get(k)]
     env += [{"key": "SIM_SPEED", "value": "30"}, {"key": "PUBLIC_DEMO", "value": "1"}]
@@ -113,7 +113,7 @@ def deploy(name):
         svc = render("POST", "/services", {
             "type": "web_service", "name": name, "ownerId": owner, "repo": REPO, "branch": "space",
             "autoDeploy": "yes", "envVars": env,
-            "serviceDetails": {"runtime": "docker", "plan": "free", "region": "singapore",
+            "serviceDetails": {"runtime": "docker", "plan": "free", "region": region,
                                "envSpecificDetails": {"dockerfilePath": "./Dockerfile", "dockerContext": "."}}})
         url = svc["service"]["serviceDetails"].get("url")
     print("Render:", url, "(first build takes ~5 min)")
@@ -122,9 +122,10 @@ def deploy(name):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--deploy", action="store_true")
-    ap.add_argument("--name", default="sepsight")
+    ap.add_argument("--name", default="sepsight-us")
+    ap.add_argument("--region", default="oregon", help="Gemini refuses Render's Singapore region (user location)")
     a = ap.parse_args()
     env()
     build()
     if a.deploy:
-        deploy(a.name)
+        deploy(a.name, a.region)
