@@ -1,6 +1,6 @@
 """Backtest simple 1-6 h forecasts of the ML risk curve on hospital B (no training).
 
-Uses the final model's hourly risks on hospital B (mean of the two Cap48 boosters). Patients are split
+Uses the deployed model's hourly risks on hospital B (two Cap48 boosters, ICULOS fixed at 24 h). Patients are split
 in two halves by id: the forecast settings and the band quantiles are chosen on the even half and
 reported on the odd half. Forecasts use only risks up to hour t.
 
@@ -34,10 +34,15 @@ def sig(x):
 
 
 def load():
-    ps = [pd.read_parquet(ROOT / f"results/{d}/predictions_B.parquet").sort_values(["patient_id", "hour"]).reset_index(drop=True)
-          for d in ["model_cap48_t103", "model_cap48_t102"]]
-    df = ps[0][["patient_id", "hour"]].copy()
-    df["risk"] = (ps[0].risk.to_numpy() + ps[1].risk.to_numpy()) / 2
+    """risks of the deployed model on hospital B: final boosters with ICULOS fixed at 24 h (as the gateway)"""
+    import lightgbm as lgb
+    f = pd.read_parquet(ROOT / "data/features_v1_cap48.parquet", filters=[("set", "==", "B")])
+    f = f.sort_values(["patient_id", "hour"]).reset_index(drop=True)
+    bs = [lgb.Booster(model_file=str(ROOT / f"results/{d}/lgbm_v0.txt")) for d in ["model_cap48_t103", "model_cap48_t102"]]
+    X = f[bs[0].feature_name()].astype("float32")
+    X["ICULOS"] = np.float32(24)
+    df = f[["patient_id", "hour"]].copy()
+    df["risk"] = np.mean([b.predict(X, num_threads=2) for b in bs], axis=0)
     df["half"] = df.patient_id.str[1:].astype(int) % 2
     return df
 

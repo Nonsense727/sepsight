@@ -9,6 +9,7 @@ values. Training/serving parity is tested in app/test_parity.py.
 import importlib.util
 import json
 import math
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -24,7 +25,13 @@ features = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(features)
 
 MODEL_DIRS = [ROOT / "results" / "model_cap48_t103", ROOT / "results" / "model_cap48_t102"]
-THRESHOLD = 0.0982          # A-chosen alert budget threshold of the final model (FINAL_REPORT_mn.md)
+# ICULOS (hours in unit) is fixed at 24 h: in PhysioNet, non-septic records stop near 60 h, so time in
+# unit is mostly a dataset artifact. On realistic (clean) hours the fixed model finds more septic
+# patients at the same false alarms (scripts/alert_policy.py). SEPSIGHT_ICULOS_FIX=off restores Cap48.
+_fix = os.environ.get("SEPSIGHT_ICULOS_FIX", "24")
+ICULOS_FIX = None if _fix.lower() == "off" else float(_fix)
+# alert threshold: chosen on B-dev by patient-level F1 for the fixed model; 0.0982 = old A-chosen (Cap48)
+THRESHOLD = 0.0794 if ICULOS_FIX is not None else 0.0982
 REFRACTORY_H = 12
 CAP = 48
 
@@ -65,7 +72,7 @@ def hourly_table(pid: str, obs: pd.DataFrame, info: dict, upto_hour: int) -> pd.
 def featurize(h: pd.DataFrame, names: list[str]) -> pd.DataFrame:
     f = features.build(h, keep_every=None, labs=True)
     hs = [c for c in f.columns if c.endswith("_hours_since")]
-    f["ICULOS"] = f["ICULOS"].clip(upper=CAP)
+    f["ICULOS"] = f["ICULOS"].clip(upper=CAP) if ICULOS_FIX is None else ICULOS_FIX
     f[hs] = f[hs].clip(upper=CAP)
     return f[["hour", *names]]
 
@@ -116,7 +123,8 @@ def recheck_hours(level: str) -> float:
 
 
 def drivers(contrib_row: np.ndarray, x_row: np.ndarray, names: list[str], k: int = 5):
-    idx = np.argsort(-np.abs(contrib_row))[:k]
+    order = np.argsort(-np.abs(contrib_row))
+    idx = [j for j in order if not (ICULOS_FIX is not None and names[j] == "ICULOS")][:k]   # a constant is not a reason
     return [{"feature": names[j], "shap": round(float(contrib_row[j]), 4),
              "value": None if np.isnan(x_row[j]) else round(float(x_row[j]), 3)} for j in idx]
 
