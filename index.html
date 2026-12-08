@@ -121,6 +121,9 @@ table.cat td.r,table.cat th.r{text-align:right}table.cat tr:hover td{background:
 .rpbar .ticks{grid-column:1/-1;order:3;display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:-6px}
 .tchk{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;padding:3px 9px;border:1px dashed var(--bad);border-radius:999px;color:var(--bad);cursor:pointer}.tchk input{accent-color:var(--bad);margin:0}
 .truth{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--badbg);font-size:13px}.truth.ok{background:var(--okbg)}
+.isb{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px 10px;margin:8px 0 0}.isb dt{font:700 13px "Inter Tight",Inter,sans-serif;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;background:var(--accbg);color:var(--acc)}
+.isb dd{margin:0;line-height:1.5;padding-top:3px}.isb dd small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+.hcard{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:10px}.hcard h4{margin:0;display:flex;gap:8px;align-items:center;font-size:14px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 footer{padding:6px 18px 24px;color:var(--mut);font-size:12px;text-align:center}
@@ -134,6 +137,7 @@ footer{padding:6px 18px 24px;color:var(--mut);font-size:12px;text-align:center}
 <span class="sp"></span>
 <span class="conn"><span class="dot" id="conn"></span><span id="connTxt">холбогдож байна</span></span>
 <span class="clockbox"><span class="sub">Симуляцийн цаг</span><b class="num" id="clock">--</b></span>
+<button id="btnHand" hidden><i data-lucide="clipboard-list"></i>Ээлж хүлээлцэх</button>
 <button class="pri" id="btnEntry"><i data-lucide="clipboard-plus"></i>Хэмжилт оруулах</button>
 </header>
 <div class="layout">
@@ -189,6 +193,14 @@ footer{padding:6px 18px 24px;color:var(--mut);font-size:12px;text-align:center}
 </tr></thead><tbody id="catBody"></tbody></table></div>
 <div class="pager"><span id="catInfo"></span><span style="display:flex;gap:6px"><button type="button" class="sm" id="catPrev"><i data-lucide="chevron-left"></i>Өмнөх</button><button type="button" class="sm" id="catNext">Дараах<i data-lucide="chevron-right"></i></button></span></div>
 <div class="src" style="margin-top:6px">"Сепсис (демо)" багана зөвхөн демод зориулсан: бодит эмнэлэгт урьдчилан мэдэгдэхгүй. Нэг оронд нэг өвчтөн; бичлэг дуусахад өвчтөн гарч ор суллагдана.</div>
+</dialog>
+<dialog id="hand" class="big">
+<div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h2>Ээлж хүлээлцэх (ISBAR)</h2>
+<div class="src">Өвчтөн бүрийн сүүлийн тайлан. 08:00 ба 20:00-д автоматаар гарна. I ба R-ийг код, S, B, A-г GenAI бичиж кодоор шалгагдана.</div></div>
+<button type="button" class="sm" id="handAll"><i data-lucide="refresh-cw"></i>Бүгдийг шинэчлэх</button>
+<button type="button" class="sm" id="handPrint"><i data-lucide="printer"></i>Хэвлэх</button>
+<button type="button" class="sm" id="handClose"><i data-lucide="x"></i>Хаах</button></div>
+<div id="handBody"></div>
 </dialog>
 <div class="toast" id="toast"></div>
 
@@ -359,6 +371,27 @@ async function renderDetail(){
   const f=await API.patient(sel);if(!f)return;FULL=f;
   if(RP){const[,hi]=rpRange();const r=$("rpR");if(r){r.max=hi;r.nextElementSibling?.nextElementSibling&&(document.querySelector("#rpbar .ticks span:last-child").textContent=fmt(new Date(new Date(f.first_ts).getTime()+hi*3600e3)))}D=cut(f,RP.h)}else D=f;
   draw()}
+// ---- shift handover report (ISBAR, GenAI #2) ----
+const ISB={};
+function isbarBody(r){
+  const row=(l,name,t)=>`<dt>${l}</dt><dd><small>${name}</small>${esc(t)}</dd>`;
+  const llm=r.source&&r.source!=="template";
+  return`<dl class="isb">${row("I","Таних",r.identify)}${row("S","Одоогийн байдал",r.situation)}${row("B","Ээлжинд болсон",r.background)}${row("A","Үнэлгээ",r.assessment)}${row("R","Хийх ажил (эмнэлгийн NEWS хүснэгт)",r.recommendation)}</dl>
+    <div class="src" style="margin-top:6px">${esc(r.shift||"")} · ${llm?esc(r.source)+" · кодын шалгалт давсан":"загвар текст (LLM ашиглагдаагүй)"}${r.problems?.length&&!llm?" · "+esc(r.problems.join("; ")):""}</div>`}
+function isbarHtml(pid){const r=ISB[pid];
+  const btn=`<button class="sm" id="btnIsbar"><i data-lucide="file-plus"></i>${r?"Шинэчлэх":"ISBAR гаргах"}</button>`;
+  return`<div class="chd"><h3><i data-lucide="clipboard-list"></i>Ээлжийн тайлан (ISBAR)</h3><span class="lg">${btn}</span></div>
+    ${r?isbarBody(r):'<div class="src">Тайлан алга. 08:00 ба 20:00-д автоматаар гарна, эсвэл одоо гаргана уу.</div>'}`}
+async function loadIsbar(pid){if(CLOUD)return;try{const r=await fetch(`/api/patients/${encodeURIComponent(pid)}/isbar`);ISB[pid]=r.ok?await r.json():null}catch(e){return}
+  if(sel===pid&&$("isbar")){$("isbar").innerHTML=isbarHtml(pid);icons()}}
+async function newIsbar(){const pid=sel,b=$("btnIsbar");if(b){b.disabled=true;b.innerHTML='<i data-lucide="loader"></i>Бэлдэж байна…';icons()}
+  const r=await fetch(`/api/patients/${encodeURIComponent(pid)}/isbar`,{method:"POST"});
+  if(r.ok)ISB[pid]=await r.json();else toast("Тайлан гаргаж чадсангүй");
+  if(sel===pid&&$("isbar")){$("isbar").innerHTML=isbarHtml(pid);icons()}}
+async function openHand(){const list=await(await fetch("/api/isbar")).json();
+  $("handBody").innerHTML=list.length?list.map(x=>`<div class="hcard"><h4>${esc(x.bed)} <span class="src">${esc(x.pid)} · ${x.mode==="ward"?"тасаг":"ЭМТ"}</span></h4>
+    ${x.report?isbarBody(x.report):'<div class="src">Тайлан алга</div>'}</div>`).join(""):'<div class="empty">Өвчтөн алга</div>';
+  if(!$("hand").open)$("hand").showModal();icons()}
 // ---- demo: the real Sepsis-3 onset from PhysioNet, to show how early the alerts came ----
 let TRUTH=localStorage.getItem("sepsight-truth")==="1";
 function truthHtml(){const tr=D?.truth;if(!TRUTH||!tr)return"";
@@ -412,6 +445,7 @@ function draw(){
     <span class="lg"><span><i class="sw" style="background:var(--ok)"></i>0–4</span><span><i class="sw" style="background:var(--warn)"></i>5–6 / нэг үзүүлэлт 3</span><span><i class="sw" style="background:var(--bad)"></i>≥7</span>${p.mode==="ward"?`<span><i class="sw d" style="border-color:var(--acc)"></i>дараагийн хэмжилт</span>`:""}</span></div>
     <div class="fig mid"><canvas id="cNews"></canvas></div></section>
   <section class="panel pb"><div class="expl">${explain(s)}</div>${RP?'<div class="src" style="margin-top:8px">Түүхийн горим: тэр цагийн оноо, хэмжилтийг харуулж байна. GenAI тайлбар шууд горимд гарна.</div>':`<div id="gx">${gxHtml(sel,s)}</div>`}</section>
+  ${CLOUD||RP?"":`<section class="panel pb" id="isbar">${isbarHtml(sel)}</section>`}
   <section class="vitals">${tiles}</section>${subs}
   <div class="grid2"><section class="panel pb"><h3 style="margin:0 0 10px;font-size:13px">Эрсдэлд нөлөөлж буй шинж (SHAP) · <span class="t-ok">← бууруулсан</span> | <span class="t-bad">өсгөсөн →</span></h3><ul class="drv" id="drv"></ul></section>
   <section class="panel"><div class="ph"><i data-lucide="history"></i><h2>Энэ өвчтөний дохио</h2></div><div id="pal"></div></section></div>`;
@@ -442,7 +476,7 @@ function draw(){
   $("pal").innerHTML=D.alerts.length?[...D.alerts].reverse().slice(0,30).map(a=>{const k=KIND[a.kind]||[a.kind,"bell"];
     return`<div class="al ${esc(a.kind)}"><span class="ic"><i data-lucide="${k[1]}"></i></span><div><div class="t">${esc(k[0])}</div><div class="m">${esc(a.message)}</div><div class="w"><span>${fmt(a.ts)}</span><span>${a.status==="open"?"нээлттэй":"танилцсан"}</span></div></div></div>`}).join("")
     :`<div class="empty"><i data-lucide="bell-off"></i>Дохио гараагүй</div>`;
-  icons();if(!RP)autoGx(sel);
+  icons();if(!RP){autoGx(sel);loadIsbar(sel)}
 }
 async function refresh(){
   try{S=await API.patients()}catch(e){console.warn(e);return}
@@ -462,6 +496,7 @@ function connect(){
 document.addEventListener("pointerdown",e=>{const b=e.target.closest("button[data-pid]");if(b&&e.button===0){sel=b.dataset.pid;renderBeds();renderDetail()}});
 document.addEventListener("click",async e=>{
   if(e.target.closest("#btnGx")){runGx();return}
+  if(e.target.closest("#btnIsbar")){newIsbar();return}
   if(e.target.closest("#btnRp")){if(RP){rpStop();draw()}else rpStart();return}
   if(e.target.closest("#rpPlay")){rpPlay(!RP.playing);return}
   if(e.target.closest("#rpLive")){rpStop();renderDetail();return}
@@ -512,6 +547,11 @@ async function admit(pid,btn){btn.disabled=true;
   toast(`${pid} → ${j.bed} (${UN[CQ.unit]})`);PEND=pid;SIM=await(await fetch("/api/sim")).json();renderUnits();loadCat();setTimeout(soon,1200)}
 $("btnAdmit").onclick=async()=>{SIM=await(await fetch("/api/sim")).json();CQ.unit=TAB;renderUnits();$("adm").showModal();loadCat()};
 $("admClose").onclick=()=>$("adm").close();
+$("btnHand").onclick=openHand;$("handClose").onclick=()=>$("hand").close();
+$("handAll").onclick=async()=>{const r=await(await fetch("/api/isbar/all",{method:"POST"})).json();toast(`${r.queued} тайлан бэлдэж байна (4 сек зайтай)`)};
+$("handPrint").onclick=()=>{const w=window.open("","_blank");if(!w)return;
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Ээлж хүлээлцэх</title><style>body{font:13px/1.5 Inter,system-ui,sans-serif;margin:24px}.hcard{border:1px solid #ccc;border-radius:8px;padding:8px 12px;margin:10px 0;break-inside:avoid}.isb{display:grid;grid-template-columns:24px 1fr;gap:4px 8px;margin:6px 0}.isb dt{font-weight:700}.isb dd{margin:0}.isb small{display:block;color:#666;font-size:10px;text-transform:uppercase}.src{color:#666;font-size:11px}svg{display:none}</style><h2>Ээлж хүлээлцэх (ISBAR) · ${fmt(S.clock)}</h2>${$("handBody").innerHTML}`);
+  w.document.close();w.focus();w.print()};
 $("catPrev").onclick=()=>{CQ.page--;loadCat()};$("catNext").onclick=()=>{CQ.page++;loadCat()};
 let ct=null;for(const id of["cQ","cSex","cAgeMin","cAgeMax","cHMin","cHMax","cSep"])$(id).addEventListener("input",()=>{clearTimeout(ct);ct=setTimeout(()=>{CQ.page=0;loadCat()},300)});
 const CLOUD=new URLSearchParams(location.search).has("cloud")||document.querySelector('meta[name="sepsight-mode"]').content==="cloud";
@@ -559,7 +599,7 @@ icons();
       API=cloudApi(window.supabase.createClient(c.url,c.anonKey));}
     catch(e){$("beds").innerHTML=`<div class="empty">Үүлтэй холбогдож чадсангүй: ${esc(e.message||e)}</div>`;return}
   }
-  if(!CLOUD){try{SIM=await(await fetch("/api/sim")).json()}catch(e){SIM=null}$("btnAdmit").hidden=!SIM?.enabled}
+  if(!CLOUD){try{SIM=await(await fetch("/api/sim")).json()}catch(e){SIM=null}$("btnAdmit").hidden=!SIM?.enabled;$("btnHand").hidden=false}
   refresh();connect();
 })();
 }
