@@ -306,7 +306,11 @@ def generate(ctx, kb, llm=call_llm) -> dict:
     result = {"source": "template", "problems": [], "kb_version": kb.version}
     try:
         provider, raw = llm(SYSTEM, user)
-        out = json.loads(raw)
+        try:
+            out = json.loads(raw)
+        except json.JSONDecodeError:          # one retry: a model sometimes breaks the JSON
+            provider, raw = llm(SYSTEM, user)
+            out = json.loads(raw)
         problems = validate(out, ctx, chunks)
         if problems:
             result["problems"] = problems

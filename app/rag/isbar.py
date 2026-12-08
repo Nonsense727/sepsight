@@ -161,8 +161,13 @@ def generate(ctx, kb, llm=None) -> dict:
     t0 = time.time()
     res = {"source": "template", "problems": []}
     try:
-        provider, raw = llm(SYSTEM, "КОНТЕКСТ:\n" + json.dumps(public, ensure_ascii=False, indent=1, default=str))
-        out = json.loads(raw)
+        prompt = "КОНТЕКСТ:\n" + json.dumps(public, ensure_ascii=False, indent=1, default=str)
+        provider, raw = llm(SYSTEM, prompt)
+        try:
+            out = json.loads(raw)
+        except json.JSONDecodeError:          # one retry: a model sometimes breaks the JSON
+            provider, raw = llm(SYSTEM, prompt)
+            out = json.loads(raw)
         problems = validate(out, ctx, kb)
         if problems:
             res.update(problems=problems, rejected_llm=provider, rejected_text=raw[:2000])
