@@ -1,11 +1,28 @@
 {
  "policy": {
   "iculos_fixed_h": 24.0,
-  "threshold": 0.0794,
+  "threshold": 0.0622,
   "consecutive_hours": 1,
-  "news2_min": 0
+  "news2_min": 0,
+  "rule": "matched"
  },
- "chosen_on_B_dev": {
+ "matched_on_B_dev": {
+  "old_fp_patient_share": 0.0902,
+  "septic": 577,
+  "TP": 242,
+  "FN": 335,
+  "nonseptic": 9423,
+  "FP": 848,
+  "TN": 8575,
+  "sensitivity": 0.4194,
+  "specificity": 0.91,
+  "PPV": 0.222,
+  "F1": 0.2903,
+  "alert_in_12h_before_onset": 0.3466,
+  "median_lead_h": 20.0,
+  "false_alerts_per_nonseptic_patient_day": 0.0854
+ },
+ "f1_on_B_dev": {
   "t": 0.0794,
   "k": 1,
   "g": 0,
@@ -223,9 +240,24 @@
    "median_lead_h": 39.0,
    "false_alerts_per_nonseptic_patient_day": 0.0914
   },
-  "new_policy": {
+  "new_matched": {
    "AUROC": 0.7867,
    "AUPRC": 0.0606,
+   "septic": 565,
+   "TP": 235,
+   "FN": 330,
+   "nonseptic": 9435,
+   "FP": 855,
+   "TN": 8580,
+   "sensitivity": 0.4159,
+   "specificity": 0.9094,
+   "PPV": 0.2156,
+   "F1": 0.284,
+   "alert_in_12h_before_onset": 0.3115,
+   "median_lead_h": 24.0,
+   "false_alerts_per_nonseptic_patient_day": 0.0863
+  },
+  "new_f1": {
    "septic": 565,
    "TP": 163,
    "FN": 402,
@@ -243,37 +275,52 @@
  },
  "clean_hours_ICULOS_le60": {
   "old_deployed_cap48_thr0.0982": {
-   "AUROC": 0.7571,
-   "AUPRC": 0.0351,
-   "septic": 565,
-   "TP": 194,
-   "FN": 371,
+   "AUROC": 0.7608,
+   "AUPRC": 0.038,
+   "septic": 383,
+   "TP": 67,
+   "FN": 316,
    "nonseptic": 9435,
    "FP": 792,
    "TN": 8643,
-   "sensitivity": 0.3434,
+   "sensitivity": 0.1749,
    "specificity": 0.9161,
-   "PPV": 0.1968,
-   "F1": 0.2502,
-   "alert_in_12h_before_onset": 0.1487,
-   "median_lead_h": 38.0,
+   "PPV": 0.078,
+   "F1": 0.1079,
+   "alert_in_12h_before_onset": 0.1593,
+   "median_lead_h": 6.0,
    "false_alerts_per_nonseptic_patient_day": 0.0677
   },
-  "new_policy": {
-   "AUROC": 0.7596,
-   "AUPRC": 0.0344,
-   "septic": 565,
-   "TP": 118,
-   "FN": 447,
+  "new_matched": {
+   "AUROC": 0.7636,
+   "AUPRC": 0.0372,
+   "septic": 383,
+   "TP": 101,
+   "FN": 282,
+   "nonseptic": 9435,
+   "FP": 842,
+   "TN": 8593,
+   "sensitivity": 0.2637,
+   "specificity": 0.9108,
+   "PPV": 0.1071,
+   "F1": 0.1523,
+   "alert_in_12h_before_onset": 0.2115,
+   "median_lead_h": 9.0,
+   "false_alerts_per_nonseptic_patient_day": 0.0813
+  },
+  "new_f1": {
+   "septic": 383,
+   "TP": 63,
+   "FN": 320,
    "nonseptic": 9435,
    "FP": 481,
    "TN": 8954,
-   "sensitivity": 0.2088,
+   "sensitivity": 0.1645,
    "specificity": 0.949,
-   "PPV": 0.197,
-   "F1": 0.2027,
-   "alert_in_12h_before_onset": 0.0991,
-   "median_lead_h": 27.5,
+   "PPV": 0.1158,
+   "F1": 0.1359,
+   "alert_in_12h_before_onset": 0.1358,
+   "median_lead_h": 9.0,
    "false_alerts_per_nonseptic_patient_day": 0.0447
   }
  }

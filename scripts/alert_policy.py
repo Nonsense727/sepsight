@@ -4,8 +4,11 @@ C: the final boosters (LightGBM x2, Cap48) are scored with ICULOS = 24 for every
    score no longer uses time-in-unit (the dataset artifact: non-septic records stop near 60 h).
 A: an alert fires at hour h when risk >= t for k consecutive scored hours and, optionally, the
    hour's NEWS2 (partial: no AVPU / O2 in PhysioNet) is >= g.
-Chosen on B-dev (even ids) by patient-level F1 (alert before onset = TP, any alert in a
-non-septic patient = FP); reported once on B-test (odd ids), all hours and clean hours (ICULOS <= 60).
+Two threshold choices, both made on B-dev (even ids), reported once on B-test (odd ids). Clean hours = rows with ICULOS <= 60, and septic
+patients only if onset falls inside those rows (later onsets are where the artifact lives):
+  f1       best patient-level F1 (alert before onset = TP, any alert in a non-septic patient = FP)
+  matched  the same share of falsely alerted non-septic patients as the old Cap48 model at 0.0982
+           (same nurse workload) -> deployed, because missing sepsis costs more than a false alarm
 Onset = first SepsisLabel hour + 6 (PhysioNet labels start 6 h early).
 
 Usage: python -I scripts/alert_policy.py  ->  results/alert_policy.json
@@ -98,13 +101,22 @@ def main():
                 s = score(dev, fire(dev, "risk", t, k, g))
                 grid.append({"t": round(t, 4), "k": k, "g": g, **s})
     best = max(grid, key=lambda r: r["F1"])
-    t, k, g = best["t"], best["k"], best["g"]
-    out = {"policy": {"iculos_fixed_h": FIX, "threshold": t, "consecutive_hours": k, "news2_min": g},
-           "chosen_on_B_dev": best, "B_dev_grid_top10": sorted(grid, key=lambda r: -r["F1"])[:10]}
-    for name, d in [("all_hours", test), ("clean_hours_ICULOS_le60", test[test.ICULOS <= 60].reset_index(drop=True))]:
+    # matched: same fraction of non-septic B-dev patients with any alert as the old model at 0.0982
+    nonp = dev[dev.onset.isna()]
+    frac = (nonp.groupby("patient_id").risk_old.max() >= 0.0982).mean()
+    t_m = float(nonp.groupby("patient_id").risk.max().quantile(1 - frac))
+    t, k, g = round(t_m, 4), 1, 0
+    out = {"policy": {"iculos_fixed_h": FIX, "threshold": t, "consecutive_hours": k, "news2_min": g, "rule": "matched"},
+           "matched_on_B_dev": {"old_fp_patient_share": round(float(frac), 4), **score(dev, fire(dev, "risk", t, 1, 0))},
+           "f1_on_B_dev": best, "B_dev_grid_top10": sorted(grid, key=lambda r: -r["F1"])[:10]}
+    clean = test[test.ICULOS <= 60]
+    last = clean.groupby("patient_id").hour.transform("max")
+    clean = clean[clean.onset.isna() | (clean.onset <= last)].reset_index(drop=True)   # septic: onset inside clean rows
+    for name, d in [("all_hours", test), ("clean_hours_ICULOS_le60", clean)]:
         out[name] = {
             "old_deployed_cap48_thr0.0982": {**auc(d, "risk_old"), **score(d, fire(d, "risk_old", 0.0982, 1, 0))},
-            "new_policy": {**auc(d, "risk"), **score(d, fire(d, "risk", t, k, g))},
+            "new_matched": {**auc(d, "risk"), **score(d, fire(d, "risk", t, k, g))},
+            "new_f1": score(d, fire(d, "risk", best["t"], best["k"], best["g"])),
         }
     (ROOT / "results/alert_policy.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
     print(json.dumps({k: v for k, v in out.items() if k != "B_dev_grid_top10"}, indent=1, ensure_ascii=False))

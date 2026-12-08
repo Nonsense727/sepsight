@@ -30,8 +30,9 @@ MODEL_DIRS = [ROOT / "results" / "model_cap48_t103", ROOT / "results" / "model_c
 # patients at the same false alarms (scripts/alert_policy.py). SEPSIGHT_ICULOS_FIX=off restores Cap48.
 _fix = os.environ.get("SEPSIGHT_ICULOS_FIX", "24")
 ICULOS_FIX = None if _fix.lower() == "off" else float(_fix)
-# alert threshold: chosen on B-dev by patient-level F1 for the fixed model; 0.0982 = old A-chosen (Cap48)
-THRESHOLD = 0.0794 if ICULOS_FIX is not None else 0.0982
+# alert threshold, chosen on B-dev: same share of falsely alerted non-septic patients as the old Cap48
+# model at 0.0982 (same nurse workload), so the gain shows as more septic patients found
+THRESHOLD = 0.0622 if ICULOS_FIX is not None else 0.0982
 REFRACTORY_H = 12
 CAP = 48
 
