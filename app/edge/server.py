@@ -27,6 +27,7 @@ from .. import hl7
 from ..codes import LABS, VITALS
 from . import engine
 from ..rag import explain as rag
+from ..rag import isbar as isbar_mod
 from ..rag.retriever import KB
 from .sync import Sync
 
@@ -42,7 +43,9 @@ CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY AUTOINCREMENT, pid TEXT
 CREATE TABLE IF NOT EXISTS hl7_log(ts TEXT, ctrl TEXT, type TEXT, raw TEXT);
 CREATE TABLE IF NOT EXISTS explanations(pid TEXT, hour INTEGER, kb_version TEXT, created TEXT, payload TEXT,
   PRIMARY KEY(pid, hour, kb_version));
+CREATE TABLE IF NOT EXISTS isbar(pid TEXT, end_ts TEXT, hour INTEGER, created TEXT, payload TEXT, PRIMARY KEY(pid, end_ts));
 """
+SHIFT_ENDS = (8, 20)     # handover times (hospital day / night shift)
 LEVEL_RANK = {"none": 0, "low": 1, "medium": 2, "high": 3}
 NEWS_KEEP_H = 6          # a vital older than this is not used for NEWS2
 NEWS_REALERT_H = 4       # no repeat NEWS2 alert of the same level within 4 h
@@ -62,6 +65,7 @@ class Gateway:
         self.subs: list[asyncio.Queue] = []
         self.sync = Sync(self.db) if Sync.enabled() else None
         self.explain_q: asyncio.Queue | None = None     # ML alerts waiting for an automatic GenAI explanation
+        self.isbar_q: asyncio.Queue | None = None       # (pid, shift end) waiting for a handover report
 
     def save_explanation(self, pid, hour, out):
         self.db.execute("INSERT OR REPLACE INTO explanations VALUES(?,?,?,?,?)",
@@ -87,6 +91,25 @@ class Gateway:
                 self.save_explanation(pid, hour, out)
             except Exception as e:
                 print("auto-explain error:", repr(e)[:200])
+            await asyncio.sleep(gap)
+
+    async def make_isbar(self, pid, end):
+        ctx = isbar_mod.prepare(self, pid, end)                       # SQLite on the loop thread
+        out = await asyncio.to_thread(isbar_mod.generate, ctx, self.kb)
+        self.db.execute("INSERT OR REPLACE INTO isbar VALUES(?,?,?,?,?)",
+                        (pid, _iso(end), out["hour"], _iso(datetime.now()), json.dumps(out, ensure_ascii=False)))
+        self.db.commit()
+        self.emit("isbar", {"pid": pid})
+        return out
+
+    async def isbar_worker(self, gap: float = 4.0):
+        """Handover reports for every patient at each shift end, spaced out for the free LLM quota."""
+        while True:
+            pid, end = await self.isbar_q.get()
+            try:
+                await self.make_isbar(pid, end)
+            except Exception as e:
+                print("isbar error:", pid, repr(e)[:200])
             await asyncio.sleep(gap)
 
     # ---------- cloud sync (pseudonymised, hourly) ----------
@@ -230,7 +253,14 @@ class Gateway:
         """Advance the gateway clock (simulated time in the demo) and raise overdue-observation alerts."""
         if self.clock and when <= self.clock:
             return
-        self.clock = when
+        prev, self.clock = self.clock, when
+        if prev and self.isbar_q is not None:      # a shift ended between the last tick and now
+            for h in SHIFT_ENDS:
+                b = when.replace(hour=h, minute=0, second=0, microsecond=0)
+                for end in (b - timedelta(days=1), b):
+                    if prev < end <= when:
+                        for r in self.db.execute("SELECT pid FROM patients WHERE discharged IS NULL").fetchall():
+                            self.isbar_q.put_nowait((r["pid"], end))
         for p in self.db.execute("SELECT pid, next_due, first_ts FROM patients WHERE mode='ward' AND next_due IS NOT NULL AND discharged IS NULL").fetchall():
             due = _dt(p["next_due"])
             if when > due + timedelta(minutes=15):
@@ -301,7 +331,7 @@ class NurseEntry(BaseModel):
 
 def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
     def wipe():
-        for t in ["patients", "obs", "scores", "alerts", "hl7_log", "explanations"]:
+        for t in ["patients", "obs", "scores", "alerts", "hl7_log", "explanations", "isbar"]:
             gw.db.execute(f"DELETE FROM {t}")
         if gw.sync:
             gw.sync.wipe()
@@ -318,6 +348,8 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
             gw.explain_q = asyncio.Queue()
             gw.explain_task = asyncio.create_task(gw.explain_worker())
             print("auto GenAI explanations: on")
+        gw.isbar_q = asyncio.Queue()                 # handover reports work with or without an LLM (template)
+        gw.isbar_task = asyncio.create_task(gw.isbar_worker())
         if gw.sync:
             gw.sync.upsert("meta", {"key": "threshold", "value": engine.THRESHOLD})
             gw.db.commit()
@@ -369,6 +401,41 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
                 "first_ts": p["first_ts"], "truth": sim.truth(pid) if sim else None,
                 "scores": [{**{k: v for k, v in r.items() if k != "news_missing"}, "news": json.loads(r["news_missing"]),
                             "drivers": json.loads(r["drivers"])} for r in sc.to_dict("records")]}
+
+    @app.get("/api/patients/{pid}/isbar")
+    async def get_isbar(pid: str):
+        r = gw.db.execute("SELECT payload, end_ts FROM isbar WHERE pid=? ORDER BY end_ts DESC LIMIT 1", (pid,)).fetchone()
+        return {**json.loads(r["payload"]), "end_ts": r["end_ts"]} if r else None
+
+    @app.post("/api/patients/{pid}/isbar")
+    async def new_isbar(pid: str):
+        """Handover report now (shift = last 12 h up to the gateway clock)."""
+        if not gw.db.execute("SELECT 1 FROM patients WHERE pid=?", (pid,)).fetchone() or not gw.clock:
+            raise HTTPException(404)
+        try:
+            out = await gw.make_isbar(pid, gw.clock)
+        except KeyError as e:
+            raise HTTPException(409, str(e))
+        return {**out, "end_ts": _iso(gw.clock)}
+
+    @app.get("/api/isbar")
+    async def handover():
+        """Latest report of every admitted patient (the unit handover sheet)."""
+        out = []
+        for p in gw.db.execute("SELECT pid, bed, mode FROM patients WHERE discharged IS NULL ORDER BY bed").fetchall():
+            r = gw.db.execute("SELECT payload, end_ts FROM isbar WHERE pid=? ORDER BY end_ts DESC LIMIT 1", (p["pid"],)).fetchone()
+            out.append({"pid": p["pid"], "bed": p["bed"], "mode": p["mode"],
+                        "report": {**json.loads(r["payload"]), "end_ts": r["end_ts"]} if r else None})
+        return out
+
+    @app.post("/api/isbar/all")
+    async def handover_all():
+        """Queue a report for every admitted patient now (spaced out by the worker)."""
+        n = 0
+        for p in gw.db.execute("SELECT pid FROM patients WHERE discharged IS NULL").fetchall():
+            gw.isbar_q.put_nowait((p["pid"], gw.clock))
+            n += 1
+        return {"queued": n}
 
     @app.get("/api/patients/{pid}/explain")
     async def explain(pid: str, hour: int | None = None, refresh: bool = False, cached_only: bool = False):
