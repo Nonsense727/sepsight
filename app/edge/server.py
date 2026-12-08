@@ -363,7 +363,7 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
         series = {c: {int(h): float(v) for h, v in wide[c].dropna().items()} for c in wide.columns}
         al = [dict(r) for r in gw.db.execute("SELECT * FROM alerts WHERE pid=? ORDER BY id", (pid,)).fetchall()]
         return {"patient": dict(p), "series": series, "alerts": al,
-                "first_ts": p["first_ts"],
+                "first_ts": p["first_ts"], "truth": sim.truth(pid) if sim else None,
                 "scores": [{**{k: v for k, v in r.items() if k != "news_missing"}, "news": json.loads(r["news_missing"]),
                             "drivers": json.loads(r["drivers"])} for r in sc.to_dict("records")]}
 

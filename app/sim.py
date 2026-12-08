@@ -47,6 +47,8 @@ def catalog() -> pd.DataFrame:
     g = d.groupby("patient_id")
     c = pd.DataFrame({"age": g.Age.first().round().astype(int), "sex": g.Gender.first().map({1: "эр", 0: "эм"}),
                       "hours": g.hour.max() + 1, "septic": g.SepsisLabel.max().astype(bool)})
+    # true onset (demo only): PhysioNet labels start 6 h before the Sepsis-3 onset
+    c["onset"] = d[d.SepsisLabel == 1].groupby("patient_id").hour.min() + 6
     return c.reset_index().rename(columns={"patient_id": "pid"})
 
 
@@ -56,6 +58,7 @@ class Simulator(threading.Thread):
         self.mllp_port, self.api = mllp_port, f"http://127.0.0.1:{http_port}/api/observations"
         self.speed, self.autofill, self.history = speed, autofill, history
         self.cat = catalog()
+        self._by_pid = self.cat.set_index("pid")[["septic", "onset"]].to_dict("index")
         self.stays: dict[str, Stay] = {}
         self.used: set[str] = set()            # every pid admitted since the last reset (one stay per patient)
         self.lock = threading.Lock()
@@ -94,10 +97,18 @@ class Simulator(threading.Thread):
             c = c.sort_values(sort, ascending=not desc, kind="stable")
         with self.lock:
             active, used = {p: s.unit for p, s in self.stays.items()}, set(self.used)
-        rows = c.iloc[page * size:(page + 1) * size].to_dict("records")
+        rows = c.iloc[page * size:(page + 1) * size].drop(columns="onset").to_dict("records")
         for r in rows:
             r["state"] = active.get(r["pid"]) or ("done" if r["pid"] in used else "")
         return {"total": int(len(c)), "page": page, "size": size, "rows": rows}
+
+    def truth(self, pid):
+        """Ground truth for the demo's 'real sepsis' marker: onset in the patient's hour index
+        (record hour = gateway hour, both count from admission). Never shown to the model."""
+        r = self._by_pid.get(pid)
+        if r is None:
+            return None
+        return {"septic": bool(r["septic"]), "onset_hour": None if pd.isna(r["onset"]) else int(r["onset"])}
 
     def admit(self, pid, unit):
         """Reserve a bed now (so the API can answer), the thread sends the HL7 at once."""

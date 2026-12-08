@@ -119,6 +119,8 @@ table.cat td.r,table.cat th.r{text-align:right}table.cat tr:hover td{background:
 .rpbar .rt{display:flex;gap:8px;align-items:center;font-weight:600}.rpbar .rt b{font:700 18px "Inter Tight",Inter,sans-serif}
 .rpbar input[type=range]{width:100%;accent-color:var(--warn);grid-column:1/-1;order:2}.rpbar .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;order:1}
 .rpbar .ticks{grid-column:1/-1;order:3;display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:-6px}
+.tchk{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;padding:3px 9px;border:1px dashed var(--bad);border-radius:999px;color:var(--bad);cursor:pointer}.tchk input{accent-color:var(--bad);margin:0}
+.truth{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--badbg);font-size:13px}.truth.ok{background:var(--okbg)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 footer{padding:6px 18px 24px;color:var(--mut);font-size:12px;text-align:center}
@@ -308,7 +310,10 @@ const FQ=[[0,0],[-.2675,.2612],[-.375,.3561],[-.453,.4328],[-.5144,.4915],[-.565
 let T0=0;const CK={sim:null};
 function noteClock(iso){if(iso)CK.sim=new Date(iso).getTime()}
 const simNowH=()=>CK.sim==null?Math.max(0,...(D?.scores||[]).map(x=>x.hour)):(CK.sim-T0)/3600e3;
-const ZONE={id:"zone",afterDatasetsDraw(c,_,o){const{ctx,chartArea:a,scales:{y}}=c;ctx.save();ctx.font="12px Inter,sans-serif";
+const ZONE={id:"zone",afterDatasetsDraw(c,_,o){const{ctx,chartArea:a,scales:{x,y}}=c;ctx.save();ctx.font="12px Inter,sans-serif";
+  if(o.truth!=null&&o.truth>=x.min&&o.truth<=x.max){const tx=x.getPixelForValue(o.truth);ctx.strokeStyle=css("--bad");ctx.lineWidth=2.5;ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(tx,a.top);ctx.lineTo(tx,a.bottom);ctx.stroke();ctx.fillStyle=css("--bad");ctx.font="600 12px Inter,sans-serif";
+    ctx.textAlign=tx>a.right-120?"right":"left";ctx.textBaseline="bottom";ctx.fillText("Сепсис (бодит)",tx+(tx>a.right-120?-5:5),a.bottom-6);ctx.textAlign="left";ctx.font="12px Inter,sans-serif"}
   if(o.thr!=null){const ty=y.getPixelForValue(o.thr);ctx.strokeStyle=css("--bad");ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(a.left,ty);ctx.lineTo(a.right,ty);ctx.stroke();
     ctx.fillStyle=css("--bad");ctx.textAlign="right";ctx.textBaseline="bottom";ctx.fillText(`босго ${o.thr.toFixed(1)}%`,a.right-6,ty-3);ctx.textAlign="left"}
   ctx.restore()},beforeDatasetsDraw(c,_,o){
@@ -354,6 +359,18 @@ async function renderDetail(){
   const f=await API.patient(sel);if(!f)return;FULL=f;
   if(RP){const[,hi]=rpRange();const r=$("rpR");if(r){r.max=hi;r.nextElementSibling?.nextElementSibling&&(document.querySelector("#rpbar .ticks span:last-child").textContent=fmt(new Date(new Date(f.first_ts).getTime()+hi*3600e3)))}D=cut(f,RP.h)}else D=f;
   draw()}
+// ---- demo: the real Sepsis-3 onset from PhysioNet, to show how early the alerts came ----
+let TRUTH=localStorage.getItem("sepsight-truth")==="1";
+function truthHtml(){const tr=D?.truth;if(!TRUTH||!tr)return"";
+  const t0=new Date(D.first_ts).getTime(),at=h=>hm(new Date(t0+h*3600e3)),now=RP?RP.h:simNowH();
+  const first=k=>D.alerts.filter(a=>a.kind===k&&a.hour!=null&&(k!=="news2"||a.level==="medium"||a.level==="high")).map(a=>a.hour).sort((a,b)=>a-b);
+  const ml=first("ml"),nw=first("news2");
+  if(!tr.septic)return`<div class="truth ok"><i data-lucide="circle-check"></i><div><b>Бодит: энэ өвчтөн сепсис болоогүй.</b> ${ml.length?`ML ${ml.length} удаа дохио өгсөн: эдгээр нь худал дохио.`:"ML дохио өгөөгүй: зөв."}</div></div>`;
+  const H=tr.onset_hour,lead=(hs,name)=>{if(!hs.length)return`${name} дохио ${H<=now?"гараагүй":"хараахан гараагүй"}`;
+    const d=H-hs[0];return d>=0?`${name} дохио <b>${d} цагийн өмнө</b> (${at(hs[0])})`:`${name} дохио эхэлснээс ${-d} цагийн дараа`};
+  const when=H<=now?`${at(H)}-д эхэлсэн`:`${at(H)}-д эхэлнэ (одоогоос ${Math.round(H-now)} цагийн дараа)`;
+  return`<div class="truth"><i data-lucide="flag"></i><div><b>Бодит сепсис ${when}.</b> ${lead(ml,"ML")} · ${lead(nw,"NEWS2 (дунд/өндөр)")}</div></div>`}
+document.addEventListener("change",e=>{if(e.target.id==="truthChk"){TRUTH=e.target.checked;localStorage.setItem("sepsight-truth",TRUTH?"1":"0");draw()}});
 function draw(){
   const p=S.patients.find(x=>x.pid===sel)||{},s=D.scores.at(-1),t0=new Date(D.first_ts),tl=h=>hm(new Date(t0.getTime()+h*3600e3));
   const maxH=Math.max(0,...D.scores.map(x=>x.hour),...Object.values(D.series).flatMap(o=>Object.keys(o).map(Number)));
@@ -387,9 +404,9 @@ function draw(){
     <div class="readouts"><div class="ro-box ${rc==="bad"?"bad":rc==="warn"?"warn":""}"><div class="k">Сепсисийн эрсдэл (ML)</div><div class="v num t-${rc}">${pct(s?.risk)}</div>
       <div class="d">${dl==null?"босго "+pct(S.threshold):`<i data-lucide="${dl>=0?"trending-up":"trending-down"}"></i>${dl>=0?"+":""}${dl.toFixed(1)} пункт / 6ц`}</div></div>
     <div class="ro-box ${lv&&lv[1]!=="ok"?lv[1]:""}"><div class="k">NEWS2</div><div class="v num t-${lv?lv[1]:"none"}">${s?esc(s.news2):"–"}</div><div class="d">${s?(s.level==="none"?"Эрсдэлгүй":lv[0]+" эрсдэл"):""}</div></div></div></section>
-  <section class="panel pb"><div class="chd"><h3><i data-lucide="activity"></i>Эрсдэлийн чиг (ML)</h3><span class="src">сүүлийн 6 цаг · дараагийн 6 цаг</span>
+  <section class="panel pb"><div class="chd"><h3><i data-lucide="activity"></i>Эрсдэлийн чиг (ML)</h3><span class="src">сүүлийн 6 цаг · дараагийн 6 цаг</span>${D.truth?`<label class="tchk" title="Зөвхөн демо: PhysioNet-ийн бодит Sepsis-3 эхлэл. Загварт харагддаггүй."><input type="checkbox" id="truthChk" ${TRUTH?"checked":""}>Бодит сепсис (демо)</label>`:""}
     <span class="lg"><span><i class="sw" style="background:var(--acc)"></i>эрсдэл</span><span><i class="sw d"></i>дохионы босго</span><span><i class="sw c"></i>ML дохио</span><span><i class="sw" style="background:none;border-top:2px dashed var(--acc);height:0"></i>таамаг</span><span><i class="sw f"></i>80% хүрээ</span></span></div>
-    <div class="fig big"><canvas id="cRisk"></canvas></div>
+    <div class="fig big"><canvas id="cRisk"></canvas></div>${truthHtml()}
     <div class="about"><i data-lucide="info"></i><span>Одоогийн оноо = <b>дараагийн 6 цагт</b> сепсисийн шалгуур хангагдах магадлал. Тасархай шугам, сүүдэр: эрсдэлийн цаашдын 6 цагийн таамаг, 80% хүрээтэй. B эмнэлгийн 10,000 өвчтөн дээр шалгахад бодит эрсдэл 80% тохиолдолд энэ хүрээнд орсон. Шугаман чиг үргэлжлүүлэх нь "одоогийн түвшиндээ үлдэнэ" гэснээс нарийвчлал муу гарсан тул төв шугам тэгш. LightGBM; хэвтсэн хугацааг (ICULOS) өгөгдлийн артефакт тул тооцдоггүй. Сургалтад ороогүй эмнэлэг дээр AUROC 0.787 (артефактгүй цаг дээр 0.760). Оноо калибровкгүй, онош биш.</span></div></section>
   <section class="panel pb"><div class="chd"><h3><i data-lucide="gauge"></i>NEWS2 оноо</h3><span class="src">эмнэлгийн хүснэгтийн дүрмээр</span>
     <span class="lg"><span><i class="sw" style="background:var(--ok)"></i>0–4</span><span><i class="sw" style="background:var(--warn)"></i>5–6 / нэг үзүүлэлт 3</span><span><i class="sw" style="background:var(--bad)"></i>≥7</span>${p.mode==="ward"?`<span><i class="sw d" style="border-color:var(--acc)"></i>дараагийн хэмжилт</span>`:""}</span></div>
@@ -414,11 +431,11 @@ function draw(){
     {data:fc.map(f=>({x:f.x,y:+f.lo.toFixed(2)})),borderWidth:0,pointRadius:0,fill:false,tension:.3},
     {data:fc.map(f=>({x:f.x,y:+f.m.toFixed(2),lo:f.lo,hi:f.hi})),borderColor:css("--acc"),borderDash:[6,5],borderWidth:2.5,pointRadius:0,fill:false,order:-1}]},
     options:{...base(0,ymax),scales:{x:xs(),y:{min:0,max:ymax,ticks:{color:css("--mut"),maxTicksLimit:6,callback:v=>v+"%"},grid:{color:css("--line")},border:{display:false}}},
-      plugins:{legend:{display:false},zone:{thr:S.threshold*100,label:"таамаг",now:RP?"Тэр үед":"Одоо"},tooltip:{filter:c=>c.datasetIndex===0||(c.datasetIndex===4&&c.dataIndex>0),callbacks:{title:tt,label:c=>c.datasetIndex===4?`Таамаг ${c.parsed.y.toFixed(1)}% (80%: ${c.raw.lo.toFixed(1)}–${c.raw.hi.toFixed(1)}%)`:`Эрсдэл ${c.parsed.y.toFixed(1)}%`}}}},plugins:[ZONE]});
+      plugins:{legend:{display:false},zone:{thr:S.threshold*100,label:"таамаг",now:RP?"Тэр үед":"Одоо",truth:TRUTH?D.truth?.onset_hour:null},tooltip:{filter:c=>c.datasetIndex===0||(c.datasetIndex===4&&c.dataIndex>0),callbacks:{title:tt,label:c=>c.datasetIndex===4?`Таамаг ${c.parsed.y.toFixed(1)}% (80%: ${c.raw.lo.toFixed(1)}–${c.raw.hi.toFixed(1)}%)`:`Эрсдэл ${c.parsed.y.toFixed(1)}%`}}}},plugins:[ZONE]});
   const col={none:css("--ok"),low:css("--ok"),medium:css("--warn"),high:css("--bad")};
   chart("cNews",{type:"bar",data:{datasets:[{data:D.scores.map(x=>({x:x.hour,y:x.news2})),backgroundColor:D.scores.map(x=>col[x.level]),borderRadius:4,barThickness:"flex",maxBarThickness:30,minBarLength:3}]},
     options:{...base(0,Math.max(8,...win.map(x=>x.news2+1))),scales:{x:{...xs(),offset:false},y:{min:0,max:Math.max(8,...win.map(x=>x.news2+1)),ticks:{color:css("--mut"),stepSize:2},grid:{color:css("--line")},border:{display:false}}},
-      plugins:{legend:{display:false},zone:{due:dueH,label:RP?"":p.mode==="ward"?"дараагийн хэмжилт хүлээгдэж байна":"мониторын дараагийн утга",now:RP?"Тэр үед":"Одоо"},tooltip:{callbacks:{title:tt,label:c=>`NEWS2 ${c.parsed.y}`}}}},plugins:[ZONE]});
+      plugins:{legend:{display:false},zone:{due:dueH,label:RP?"":p.mode==="ward"?"дараагийн хэмжилт хүлээгдэж байна":"мониторын дараагийн утга",now:RP?"Тэр үед":"Одоо",truth:TRUTH?D.truth?.onset_hour:null},tooltip:{callbacks:{title:tt,label:c=>`NEWS2 ${c.parsed.y}`}}}},plugins:[ZONE]});
   const mx=Math.max(1e-9,...(s?.drivers||[]).map(d=>Math.abs(d.shap)));
   $("drv").innerHTML=s?s.drivers.map(d=>{const w=Math.max(4,Math.abs(d.shap)/mx*50);return`<li><span class="nm">${esc(label(d.feature))}<small>утга: ${d.value==null?"хэмжээгүй":esc(d.value)}</small></span>
     <span class="div"><i class="${d.shap>0?"up":"dn"}" style="width:${w}%"></i></span></li>`}).join(""):"";
