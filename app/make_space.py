@@ -16,7 +16,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "deploy" / "space"
-SECRETS = ["GEMINI_API_KEY", "GROQ_API_KEY", "SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_KEY"]
+SECRETS = ["GEMINI_API_KEY", "GROQ_API_KEY", "SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_KEY",
+           "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]
 REQS = """fastapi==0.165.2
 uvicorn==0.55.0
 numpy==2.5.5
@@ -103,7 +104,8 @@ def deploy(name, region="oregon"):
     env += [{"key": "SIM_SPEED", "value": "30"}, {"key": "PUBLIC_DEMO", "value": "1"},
             {"key": "ISBAR_AUTO", "value": "0"},       # handover reports on request only
             {"key": "RAG_AUTO_MODE", "value": "viewed"},   # explain an alert when its patient is opened (free Gemini quota)
-            {"key": "SIM_RESET_H", "value": "240"}]        # start the demo over every 10 simulated days (2 h): small database
+            {"key": "SIM_RESET_H", "value": "240"},        # start the demo over every 10 simulated days (2 h): small database
+            {"key": "PUBLIC_URL", "value": f"https://{name}.onrender.com"}]   # link in Telegram messages
     found = [x["service"] for x in render("GET", f"/services?name={name}&limit=20") if x["service"]["name"] == name]
     if found:
         sid = found[0]["id"]

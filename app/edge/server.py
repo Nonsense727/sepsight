@@ -29,6 +29,7 @@ from . import engine
 from ..rag import explain as rag
 from ..rag import isbar as isbar_mod
 from ..rag.retriever import KB
+from .notify import Telegram, alert_text
 from .sync import Sync
 
 SCHEMA = """
@@ -71,6 +72,7 @@ class Gateway:
         # RAG_AUTO_MODE: "all" explains every ML alert; "viewed" only when someone opens that patient
         self.explain_mode = os.environ.get("RAG_AUTO_MODE", "all")
         self.explain_pending: set = set()
+        self.notify = Telegram() if Telegram.enabled() else None
 
     def save_explanation(self, pid, hour, out):
         self.db.execute("INSERT OR REPLACE INTO explanations VALUES(?,?,?,?,?)",
@@ -253,6 +255,12 @@ class Gateway:
         self.db.commit()
         if kind == "ml" and self.explain_q is not None and self.explain_mode == "all":
             self.explain_q.put_nowait((pid, hour))
+        if self.notify and self.notify.wants(kind, level):
+            p = self.db.execute("SELECT bed, mode FROM patients WHERE pid=?", (pid,)).fetchone()
+            s = self.db.execute("SELECT risk, news2, level FROM scores WHERE pid=? AND hour<=? ORDER BY hour DESC LIMIT 1", (pid, hour)).fetchone()
+            self.notify.push(alert_text(p["bed"] if p else "?", p["mode"] if p else None, kind, level, msg,
+                                        s["risk"] if s else None, s["news2"] if s else None, s["level"] if s else None,
+                                        when, self.notify.link))
         self.emit("alert", {"id": cur.lastrowid, "pid": pid, "alert_kind": kind, "message": msg})
 
     def tick(self, when: datetime):
@@ -354,6 +362,9 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
             gw.explain_q = asyncio.Queue()
             gw.explain_task = asyncio.create_task(gw.explain_worker())
             print("auto GenAI explanations: on")
+        if gw.notify:
+            gw.notify_task = asyncio.create_task(gw.notify.run())
+            print("telegram notifications: on", sorted(gw.notify.kinds))
         gw.isbar_q = asyncio.Queue()                 # handover reports work with or without an LLM (template)
         gw.isbar_task = asyncio.create_task(gw.isbar_worker())
         if gw.sync:
