@@ -155,7 +155,7 @@ export function cloudApi(sb: SupabaseClient): Api {
     },
     subscribe(onChange, onStatus) {
       const ch = sb
-        .channel("sepsight")
+        .channel(`sepsight-${Math.random().toString(36).slice(2)}`) // own topic: a re-subscribe never reuses a closing channel
         .on("postgres_changes", { event: "*", schema: "public" }, () => onChange())
         .subscribe((st) => onStatus(st === "SUBSCRIBED"));
       return () => void sb.removeChannel(ch);

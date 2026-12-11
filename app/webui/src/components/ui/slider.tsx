@@ -2,7 +2,7 @@ import * as React from "react";
 import { Slider as SliderPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 
-function Slider({ className, ...props }: React.ComponentProps<typeof SliderPrimitive.Root>) {
+function Slider({ className, "aria-label": ariaLabel, ...props }: React.ComponentProps<typeof SliderPrimitive.Root>) {
   return (
     <SliderPrimitive.Root
       data-slot="slider"
@@ -13,7 +13,7 @@ function Slider({ className, ...props }: React.ComponentProps<typeof SliderPrimi
         <SliderPrimitive.Range className="absolute h-full bg-warn" />
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
-        aria-label={props["aria-label"]}
+        aria-label={ariaLabel}
         className="block size-5 cursor-grab rounded-full border-2 border-warn bg-sf shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc active:cursor-grabbing"
       />
     </SliderPrimitive.Root>
