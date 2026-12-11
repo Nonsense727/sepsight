@@ -53,10 +53,13 @@ function Dashboard({ error }: { error?: string | null }) {
         onHand={() => setHand(true)}
         onEntry={() => (S.patients.length ? setEntry(true) : toast("Өвчтөн алга"))}
       />
-      <div className="mx-auto grid max-w-[1680px] grid-cols-[minmax(0,340px)_minmax(0,1fr)_minmax(0,310px)] items-start gap-4 p-4 max-[1180px]:grid-cols-[minmax(0,320px)_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)]">
-        <BedBoard onAdmit={() => setAdmit(true)} error={error} />
+      {/* left: ward (beds, open alerts) · middle: this patient's numbers and trends · right: this patient's alerts, notes, explanation */}
+      <div className="mx-auto grid max-w-[1680px] grid-cols-[minmax(0,320px)_minmax(0,1fr)_minmax(0,380px)] items-start gap-4 p-4 max-[1180px]:grid-cols-[minmax(0,320px)_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)]">
+        <div className="grid gap-4 max-[1180px]:row-span-2 max-[760px]:row-span-1">
+          <BedBoard onAdmit={() => setAdmit(true)} error={error} />
+          <AlertsFeed />
+        </div>
         {error ? <main /> : <PatientDetail />}
-        <AlertsFeed />
       </div>
       <footer className="px-4 pb-6 pt-2 text-center text-[11px] text-mut">
         Шийдвэр дэмжих хэрэгсэл, онош биш · Өгөгдөл: PhysioNet/CinC 2019 (CC BY 4.0)

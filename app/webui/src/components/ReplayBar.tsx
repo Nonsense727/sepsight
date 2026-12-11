@@ -17,6 +17,7 @@ export function cut(f: PatientDetail, h: number): PatientDetail {
     ...f, series, forecast: null,
     scores: f.scores.filter((x) => x.hour <= h),
     alerts: f.alerts.filter((a) => (a.hour != null ? a.hour <= h : new Date(a.ts).getTime() < tEnd)),
+    notes: f.notes?.filter((n) => n.hour <= h),
   };
 }
 

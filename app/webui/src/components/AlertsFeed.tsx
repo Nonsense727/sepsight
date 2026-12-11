@@ -39,13 +39,13 @@ export function AlertsFeed() {
   // cloud: only patients still on the board (the gateway filters this itself)
   const al = (q.data ?? []).filter((a) => !cloud || a.pid in bed);
   return (
-    <Card className="self-start max-[1180px]:col-start-1 max-[760px]:col-auto">
+    <Card>
       <CardHeader>
         <BellRing className="text-mut" />
         <CardTitle>Нээлттэй дохио</CardTitle>
         <span className={cn("ml-auto rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", al.length ? "bg-badbg text-bad" : "bg-sf2 text-mut")}>{al.length}</span>
       </CardHeader>
-      <div className="max-h-[calc(100vh-150px)] overflow-auto">
+      <div className="max-h-[420px] overflow-auto">
         {al.length ? al.map((a) => (
           <AlertItem
             key={a.id}

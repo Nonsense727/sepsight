@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
-  Activity, BellOff, CircleCheck, ClipboardPen, Clock, Flag, Gauge, History, Info, LogOut, Monitor, MousePointerClick,
+  Activity, BellOff, CircleCheck, ClipboardPen, Clock, Flag, Gauge, History, Info, LogOut, Monitor, MousePointerClick, NotebookPen,
   Sparkles, TrendingDown, TrendingUp, User,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, SectionHead } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { sim } from "@/lib/api";
-import { hm, label, LVL, pct, riskCls, sexTxt, status, toneText } from "@/lib/format";
+import { fmt, hm, label, LVL, pct, riskCls, sexTxt, status, toneText } from "@/lib/format";
 import type { PatientDetail as PD, PatientRow, Score } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useDash } from "@/state";
@@ -212,7 +212,8 @@ export function PatientDetail() {
   const mx = Math.max(1e-9, ...(s?.drivers || []).map((d) => Math.abs(d.shap)));
 
   return (
-    <main className="grid gap-4">
+    <>
+    <main className="grid min-w-0 gap-4">
       <ReplayBar full={full} />
       <Hero full={full} p={p} pid={pid} s={s} prev={prev} thr={S.threshold} />
 
@@ -269,7 +270,27 @@ export function PatientDetail() {
 
       <VitalTiles D={D} maxH={maxH} ward={ward} parts={s?.news?.parts || {}} />
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] items-start gap-4">
+    </main>
+    <aside className="grid gap-4 max-[1180px]:col-start-2 max-[760px]:col-auto">
+        <Card>
+          <CardHeader><History className="text-mut" /><CardTitle>Энэ өвчтөний дохио</CardTitle></CardHeader>
+          <div className="max-h-[360px] overflow-auto">
+            {D.alerts.length ? [...D.alerts].reverse().slice(0, 30).map((a) => (
+              <AlertItem key={a.id} a={a} meta={<span>{a.status === "open" ? "нээлттэй" : "танилцсан"}</span>} />
+            )) : <Empty icon={<BellOff />}>Дохио алга</Empty>}
+          </div>
+        </Card>
+        <Card>
+          <CardHeader><NotebookPen className="text-mut" /><CardTitle>Тэмдэглэл</CardTitle></CardHeader>
+          <div className="max-h-[320px] overflow-auto">
+            {D.notes?.length ? [...D.notes].reverse().map((n) => (
+              <div key={n.id} className="border-b border-line px-4 py-3 last:border-b-0">
+                <div className="mb-0.5 text-[11px] tabular-nums text-mut">{fmt(n.ts)}</div>
+                <div className="whitespace-pre-wrap text-[13px] leading-snug">{n.text}</div>
+              </div>
+            )) : <Empty icon={<NotebookPen />}>Тэмдэглэл алга</Empty>}
+          </div>
+        </Card>
         <Card className="p-4">
           <SectionHead icon={<Sparkles />} title="Тайлбар" />
           {replay
@@ -294,15 +315,8 @@ export function PatientDetail() {
             })}
           </ul>
         </Card>
-        <Card>
-          <CardHeader><History className="text-mut" /><CardTitle>Энэ өвчтөний дохио</CardTitle></CardHeader>
-          {D.alerts.length ? [...D.alerts].reverse().slice(0, 30).map((a) => (
-            <AlertItem key={a.id} a={a} meta={<span>{a.status === "open" ? "нээлттэй" : "танилцсан"}</span>} />
-          )) : <Empty icon={<BellOff />}>Дохио алга</Empty>}
-        </Card>
-      </div>
-
       {!cloud && !replay && <Card className="p-4"><IsbarCard pid={pid} /></Card>}
-    </main>
+    </aside>
+    </>
   );
 }

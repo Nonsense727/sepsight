@@ -18,7 +18,7 @@ curl -X POST localhost:8000/api/reset
 ```
 Сувилагчийн самбар: http://localhost:8000. Орны жагсаалт эрсдэл болон дохиогоор эрэмбэлэгдэнэ. Өвчтөн бүрт эрсдэлийн график, NEWS2, SHAP шалтгаан, амин үзүүлэлт, дохио харагдана. Дохионд "Танилцсан" дарна. "+ Хэмжилт оруулах" товчоор сувилагч гараар утга оруулна. Самбар шууд (SSE) шинэчлэгдэнэ.
 
-Самбар `app/webui/` дотор: Vite + React + TypeScript + Tailwind CSS + shadcn/ui, график Chart.js (react-chartjs-2), өгөгдөл TanStack Query. Gateway нь `app/webui/dist`-ийг (байхгүй бол хуучин `app/web/index.html`-ийг) `/`-д үйлчилнэ. Build хийх (Node 22+):
+Самбар `app/webui/` дотор: Vite + React + TypeScript + Tailwind CSS + shadcn/ui, график Chart.js (react-chartjs-2), өгөгдөл TanStack Query. Gateway нь `app/webui/dist`-ийг `/`-д үйлчилнэ. Build хийх (Node 22+):
 
 ```bash
 cd app/webui && npm ci && npm run build
@@ -35,7 +35,6 @@ cd app/webui && npm ci && npm run build
 | `app/edge/server.py` | MLLP сонсогч, SQLite, дохио (ML босго 0.0982 + 12ц давталтгүй, NEWS2 өсөлт, хоцорсон хэмжилт), REST + SSE |
 | `app/mock_monitor.py` | B өвчтөнүүдийг хурдасгаж дахин тоглуулна |
 | `app/webui/` | Сувилагчийн самбар: React + TypeScript + Tailwind + shadcn/ui (build: `app/webui/dist`, gateway өөрөө үйлчилнэ) |
-| `app/web/index.html` | Хуучин нэг файлтай самбар (`dist` build хийгээгүй үед нөөц) |
 | `app/test_parity.py` | Gateway-ийн шууд тооцоолсон эрсдэл = сургалтын үеийн таамаглал эсэхийг шалгана |
 
 ## API

@@ -10,7 +10,7 @@
 | ML загвар | `scripts/`, `results/FINAL_REPORT_mn.md` | LightGBM ×2, Cap48. Сургалтад ороогүй эмнэлэг дээр AUROC 0.805 (95% CI 0.790–0.822). |
 | Edge гарц | `app/edge/` | HL7 v2 (IHE PCD-01) MLLP сонсогч, SQLite, шинж → LightGBM + SHAP, NEWS2, дохио, хоцорсон хэмжилт |
 | Mock монитор | `app/mock_monitor.py` | B эмнэлгийн өвчтөнүүдийг HL7-оор (ЭМТ) эсвэл сувилагчийн оруулгаар (тасаг) дахин тоглуулна |
-| Сувилагчийн самбар | `app/web/index.html` | Орны самбар, амин үзүүлэлт, эрсдэлийн чиг, SHAP, дохио, гараар хэмжилт оруулах |
+| Сувилагчийн самбар | `app/webui/` | React + TypeScript + Tailwind + shadcn/ui. Орны самбар, эрсдэлийн чиг, 6 цагийн таамаг, NEWS2, SHAP, дохио, гараар хэмжилт ба тэмдэглэл оруулах |
 | GenAI (RAG) | `app/rag/` | Монгол мэдлэгийн сан, Gemini, кодоор шалгах (тоо, эшлэл, эм/тун/онош, NEWS2 түвшин) |
 | Үүл | `supabase/schema.sql`, `app/edge/sync.py` | Нууцалсан цагийн өгөгдлийг Supabase руу sync хийнэ, Realtime самбар |
 | Архитектур | `docs/architecture/index.html` | Системийн архитектурын баримт |

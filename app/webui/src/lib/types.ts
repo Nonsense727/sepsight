@@ -75,6 +75,7 @@ export interface PatientDetail {
   series: Series;
   scores: Score[];
   alerts: Alert[];
+  notes?: Note[];
   truth?: Truth | null;
   forecast?: Forecast | null;
 }
@@ -135,7 +136,16 @@ export interface Catalog {
 export interface Observation {
   pid: string;
   values: Record<string, number>;
-  supp_o2: boolean;
+  supp_o2: boolean | null;
   avpu: string | null;
+  o2_device: string | null;
+  note: string | null;
   source: "nurse";
+}
+export interface Note {
+  id: number;
+  ts: string;
+  hour: number;
+  text: string;
+  source: string;
 }

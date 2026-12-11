@@ -1,4 +1,4 @@
-// Labels, formats and status rules shared by the whole dashboard (Mongolian texts as in the old app/web/index.html).
+// Labels, formats and status rules shared by the whole dashboard.
 import type { Level, PatientRow, Unit } from "./types";
 
 const NAMES: Record<string, string> = {

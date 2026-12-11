@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS hl7_log(ts TEXT, ctrl TEXT, type TEXT, raw TEXT);
 CREATE TABLE IF NOT EXISTS explanations(pid TEXT, hour INTEGER, kb_version TEXT, created TEXT, payload TEXT,
   PRIMARY KEY(pid, hour, kb_version));
 CREATE TABLE IF NOT EXISTS isbar(pid TEXT, end_ts TEXT, hour INTEGER, created TEXT, payload TEXT, PRIMARY KEY(pid, end_ts));
+CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY AUTOINCREMENT, pid TEXT, ts TEXT, hour INTEGER, text TEXT, source TEXT);
 """
 SHIFT_ENDS = (8, 20)     # handover times (hospital day / night shift)
 LEVEL_RANK = {"none": 0, "low": 1, "medium": 2, "high": 3}
@@ -350,12 +351,17 @@ class NurseEntry(BaseModel):
     values: dict[str, float | None]
     supp_o2: bool | None = None
     avpu: str | None = None      # A, V, P, U (or C for new confusion)
+    o2_device: str | None = None  # none, nasal, mask, niv, vent (paper chart "Зохиомол амьсгал · төрөл")
+    note: str | None = None      # free text ("Эмчилгээ, сувилгаанд гарсан онцлог байдал"); never sent to an LLM
     source: str = "nurse"
+
+
+O2_DEVICES = ["none", "nasal", "mask", "niv", "vent"]
 
 
 def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
     def wipe():
-        for t in ["patients", "obs", "scores", "alerts", "hl7_log", "explanations", "isbar"]:
+        for t in ["patients", "obs", "scores", "alerts", "hl7_log", "explanations", "isbar", "notes"]:
             gw.db.execute(f"DELETE FROM {t}")
         if gw.sync:
             gw.sync.wipe()
@@ -443,7 +449,8 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
         series = {c: {int(h): float(v) for h, v in wide[c].dropna().items()} for c in wide.columns}
         al = [dict(r) for r in gw.db.execute("SELECT * FROM alerts WHERE pid=? ORDER BY id", (pid,)).fetchall()]
         last_fc = sc.forecast.iloc[-1] if len(sc) and sc.forecast.iloc[-1] else None
-        return {"patient": dict(p), "series": series, "alerts": al,
+        notes = [dict(r) for r in gw.db.execute("SELECT id, ts, hour, text, source FROM notes WHERE pid=? ORDER BY id", (pid,)).fetchall()]
+        return {"patient": dict(p), "series": series, "alerts": al, "notes": notes,
                 "first_ts": p["first_ts"], "truth": sim.truth(pid) if sim else None,
                 "forecast": {"from_hour": int(sc.hour.iloc[-1]), "points": json.loads(last_fc)} if last_fc else None,
                 "scores": [{**{k: v for k, v in r.items() if k not in ("news_missing", "forecast")}, "news": json.loads(r["news_missing"]),
@@ -548,11 +555,33 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
     async def nurse(e: NurseEntry):
         when = e.when or gw.clock or datetime.now()
         vals = {k: v for k, v in e.values.items() if v is not None}
-        if e.supp_o2 is not None:
-            vals["SuppO2"] = 1.0 if e.supp_o2 else 0.0
-        if e.avpu:
-            vals["AVPU"] = 0.0 if e.avpu.upper() == "A" else 1.0
-        gw.observe(e.pid, when, vals, e.source, bed=e.bed)
+        note = (e.note or "").strip()[:2000]
+        if not vals and not note and e.supp_o2 is None and not e.avpu and not e.o2_device:
+            raise HTTPException(422, "nothing to save")
+        o2 = e.supp_o2
+        if e.o2_device in O2_DEVICES:
+            vals["O2Dev"] = float(O2_DEVICES.index(e.o2_device))
+            o2 = e.o2_device != "none"
+        if o2 is None and vals.get("FiO2") is not None and vals["FiO2"] > 0.21:
+            o2 = True                    # FiO2 above room air means supplemental oxygen
+        if o2 is not None:
+            vals["SuppO2"] = 1.0 if o2 else 0.0
+        avpu = e.avpu
+        if not avpu and vals.get("GCS") is not None:
+            avpu = "A" if vals["GCS"] >= 15 else "C"   # GCS below 15 counts as new confusion (NEWS2 CVPU)
+        if avpu:
+            vals["AVPU"] = 0.0 if avpu.upper() == "A" else 1.0
+        if vals:
+            gw.observe(e.pid, when, vals, e.source, bed=e.bed)
+        if note:
+            p = gw.db.execute("SELECT first_ts FROM patients WHERE pid=?", (e.pid,)).fetchone()
+            if p is None:
+                raise HTTPException(404, "unknown patient")
+            first = _dt(p["first_ts"]) or when
+            gw.db.execute("INSERT INTO notes(pid, ts, hour, text, source) VALUES(?,?,?,?,?)",
+                          (e.pid, _iso(when), engine.hour_of(when, first), note, e.source))
+            gw.db.commit()
+            gw.emit("note", {"pid": e.pid})
         return {"ok": True}
 
     @app.post("/api/reset")
@@ -614,11 +643,12 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
                 gw.subs.remove(q)
         return StreamingResponse(stream(), media_type="text/event-stream")
 
-    # nurse dashboard: the React build (app/webui/dist, `npm run build` in app/webui), else the legacy single page
-    here = Path(__file__).resolve().parents[1]
-    web = next((d for d in [here / "webui" / "dist", here / "web"] if (d / "index.html").exists()), None)
-    if web:
+    # nurse dashboard: the React build (`npm ci && npm run build` in app/webui)
+    web = Path(__file__).resolve().parents[1] / "webui" / "dist"
+    if (web / "index.html").exists():
         app.mount("/", StaticFiles(directory=web, html=True), name="web")
+    else:
+        print("dashboard build missing: run `npm ci && npm run build` in app/webui (API still works)")
     return app
 
 
