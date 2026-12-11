@@ -8,17 +8,19 @@
    Light / dark follows prefers-color-scheme through light-dark(); data-theme on <html> can force one. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#e9edf1, #0d1013);
+  --bg: light-dark(#f1f3f5, #0b0d10);
   --sf: light-dark(#fff, #161a1e);
-  --sf2: light-dark(#f4f6f8, #1c2126);
+  --sf2: light-dark(#f6f7f9, #1b2025);
   --ink: light-dark(#11161b, #e8ebee);
   --mut: light-dark(#5a6571, #8d98a4);
-  --line: light-dark(#d6dce2, #262c33);
+  --line: light-dark(#dde2e7, #252a30);
+  --grid: light-dark(#eceff2, #1d2227);
   --top: light-dark(#11161b, #0a0c0e);
   --bad: light-dark(#d42a1f, #ff5c50);
   --warn: light-dark(#b76b00, #f4b041);
   --ok: light-dark(#1d7a4c, #4cc38a);
   --acc: light-dark(#1d5fa8, #7cb6f0);
+  --accfg: light-dark(#fff, #0b1724); /* text on --acc */
   --badbg: light-dark(#fde9e7, #3a1714);
   --warnbg: light-dark(#fdf1de, #3a2a10);
   --okbg: light-dark(#e3f4ea, #12301f);
@@ -40,6 +42,7 @@
   --color-ink: var(--ink);
   --color-mut: var(--mut);
   --color-line: var(--line);
+  --color-grid: var(--grid);
   --color-top: var(--top);
   --color-bad: var(--bad);
   --color-warn: var(--warn);
@@ -64,7 +67,8 @@
   --color-popover: var(--sf);
   --color-popover-foreground: var(--ink);
   --color-primary: var(--acc);
-  --color-primary-foreground: #fff;
+  --color-primary-foreground: var(--accfg);
+  --color-accfg: var(--accfg);
   --color-secondary: var(--sf2);
   --color-secondary-foreground: var(--ink);
   --color-muted: var(--sf2);
@@ -98,6 +102,8 @@
   /* big tabular numerals for readouts */
   .num { font-family: "Inter Tight", Inter, sans-serif; font-variant-numeric: tabular-nums; font-weight: 700; }
   .src { font-size: 12px; color: var(--mut); }
+  /* small muted caption above a big number (KPI label) */
+  .cap { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
   /* lucide icons default to 16px like the old dashboard */
   svg.lucide { width: 16px; height: 16px; stroke-width: 2; flex: none; }
   /* legend swatches */
