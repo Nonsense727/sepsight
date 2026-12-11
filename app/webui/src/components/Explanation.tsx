@@ -43,7 +43,7 @@ export function GenAiBox({ pid, s, firstTs }: { pid: string; s: Score | undefine
     </Button>
   );
   if (!g)
-    return <div className={box}><div className="flex flex-wrap items-center gap-2.5">{btn}<span className="src">NEWS2 · Sepsis-3 эх сурвалжтай</span></div></div>;
+    return <div className={box}><div className="flex flex-wrap items-center gap-2.5">{btn}</div></div>;
   if (g.loading)
     return <div className={box}><span className="src inline-flex items-center gap-1.5"><Loader className="animate-spin" />Бэлдэж байна…</span></div>;
   if (g.error) return <div className={box}><div className="flex flex-wrap items-center gap-2">{btn}<span className="text-[13px] text-bad">{g.error}</span></div></div>;
@@ -51,7 +51,7 @@ export function GenAiBox({ pid, s, firstTs }: { pid: string; s: Score | undefine
   const when = g.hour === s?.hour ? "сүүлийн цаг" : firstTs && g.hour != null ? fmt(new Date(new Date(firstTs).getTime() + g.hour * 3600e3)) : "өмнөх цаг";
   return (
     <div className={box}>
-      <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[13px] font-semibold [&_svg.lucide]:size-3.5 [&_svg.lucide]:text-mut">
+      <div title={[g.source, ...(g.citations || []).map((c) => c.title)].join(" · ")} className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[13px] font-semibold [&_svg.lucide]:size-3.5 [&_svg.lucide]:text-mut">
         {llm ? <Sparkles /> : <FileText />}
         {llm ? "GenAI" : "Загвар текст"}
         <span className="font-normal text-mut">· {when}</span>
@@ -68,10 +68,6 @@ export function GenAiBox({ pid, s, firstTs }: { pid: string; s: Score | undefine
           <div><b className="font-semibold">Хяналт:</b> {g.monitoring}</div>
         </div>
       )}
-      <div className="src mt-2">{(g.citations || []).map((c) => c.title).join(" · ")}</div>
-      <div className="src">
-        {llm ? `${g.source} · шалгасан` : (g.problems || []).join("; ")} · {g.latency_ms} мс{g.cached ? " · хадгалснаас" : ""}
-      </div>
       <div className="mt-2.5">{btn}</div>
     </div>
   );

@@ -19,7 +19,7 @@ export const ISBAR_ROWS: [keyof Isbar, string, string][] = [
 
 export const isbarSource = (r: Isbar) => {
   const llm = !!r.source && r.source !== "template";
-  return `${r.shift || ""} · ${llm ? r.source + " · шалгасан" : "загвар текст"}${r.problems?.length && !llm ? " · " + r.problems.join("; ") : ""}`;
+  return `${r.shift || ""}${llm ? "" : " · загвар текст"}`;
 };
 
 export function IsbarBody({ r }: { r: Isbar }) {

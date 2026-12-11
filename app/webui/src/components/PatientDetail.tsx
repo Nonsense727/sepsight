@@ -221,7 +221,6 @@ export function PatientDetail() {
         <SectionHead
           icon={<Activity />}
           title={<>Эрсдэлийн чиг <RiskInfo /></>}
-          meta="±6 цаг"
         >
           {D.truth && (
             <label

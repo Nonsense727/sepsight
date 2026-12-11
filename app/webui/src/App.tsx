@@ -23,18 +23,14 @@ function TopBar({ onEntry, onHand }: { onEntry: () => void; onHand: () => void }
           <span className="grid size-7 place-items-center rounded-lg bg-badbg text-bad"><HeartPulse className="!size-4" /></span>
           SepSight
         </span>
-        <span className="text-[13px] text-mut max-[560px]:hidden">
-          {cloud ? <span className="inline-flex items-center gap-2">Үүлэн харагдац <span className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-line ring-inset">зөвхөн унших</span></span> : "Сувилагчийн самбар"}
-        </span>
+        {cloud && <span className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-mut ring-1 ring-line ring-inset max-[560px]:hidden">зөвхөн унших</span>}
         <span className="flex-1" />
-        <span className="inline-flex items-center gap-1.5 text-xs text-mut" role="status">
-          <span className={cn("size-2 rounded-full bg-mut/60", conn && "bg-ok ring-3 ring-ok/25")} />
-          {conn == null ? "холбогдож байна" : conn ? (cloud ? "үүл · шууд" : "шууд") : "холболт тасарсан"}
+        {/* only a broken connection gets words; a live one is just the green dot */}
+        <span className="inline-flex items-center gap-1.5 text-xs text-bad" role="status" title={conn ? "Шууд холбогдсон" : undefined}>
+          <span className={cn("size-2 rounded-full bg-mut/60", conn && "bg-ok ring-3 ring-ok/25", conn === false && "bg-bad")} />
+          {conn === false && "холболт тасарсан"}
         </span>
-        <span className="grid text-right leading-tight">
-          <span className="cap">Симуляцийн цаг</span>
-          <b className="num text-lg">{fmt(S.clock)}</b>
-        </span>
+        <b className="num text-lg">{fmt(S.clock)}</b>
         {!cloud && <Button size="sm" className="min-h-9" onClick={onHand}><ClipboardList />Ээлж хүлээлцэх</Button>}
         {!cloud && <Button size="sm" variant="default" className="min-h-9" onClick={onEntry}><ClipboardPlus />Хэмжилт оруулах</Button>}
       </div>
@@ -61,9 +57,6 @@ function Dashboard({ error }: { error?: string | null }) {
         </div>
         {error ? <main /> : <PatientDetail />}
       </div>
-      <footer className="px-4 pb-6 pt-2 text-center text-[11px] text-mut">
-        Шийдвэр дэмжих хэрэгсэл, онош биш · Өгөгдөл: PhysioNet/CinC 2019 (CC BY 4.0)
-      </footer>
       {!cloud && <EntryDialog open={entry} onOpenChange={setEntry} />}
       {!cloud && <AdmitDialog open={admit} onOpenChange={setAdmit} />}
       {!cloud && <HandoverDialog open={hand} onOpenChange={setHand} />}
@@ -98,7 +91,7 @@ export default function App() {
   const scheme = useSchemeKey();
   useEffect(() => {
     if (!CLOUD) return;
-    document.title = "SepSight · Үүлэн харагдац";
+    document.title = "SepSight";
     initCloud().then(setApi, (e) => {
       setError(String(e?.message || e));
       setApi(OFFLINE);

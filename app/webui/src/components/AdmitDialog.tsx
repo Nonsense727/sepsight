@@ -167,7 +167,6 @@ export function AdmitDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             <Button size="sm" disabled={!r || b >= r.total} onClick={() => setPage((p) => p + 1)}>Дараах<ChevronRight /></Button>
           </span>
         </div>
-        <div className="src mt-1.5">«Сепсис» багана зөвхөн демод.</div>
       </DialogContent>
     </Dialog>
   );
