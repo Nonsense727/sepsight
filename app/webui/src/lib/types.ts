@@ -17,6 +17,7 @@ export interface Score {
   level: Level;
   news: { parts?: Record<string, number>; missing?: string[] } | null;
   drivers: Driver[];
+  forecast?: ForecastPoint[] | null; // forecaster model, 1..6 h ahead (gateway only)
 }
 
 export interface PatientRow {

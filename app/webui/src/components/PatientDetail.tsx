@@ -174,7 +174,8 @@ export function PatientDetail() {
   const dueH = !replay && ward && p.next_due ? (new Date(p.next_due).getTime() - t0) / 3600e3 : null;
   const truthH = truthOn ? D.truth?.onset_hour ?? null : null;
   const mlHours = new Set(D.alerts.filter((a) => a.kind === "ml").map((a) => a.hour));
-  const fc = forecastPoints(s, replay ? null : D.forecast);
+  // forecast stored with each score: in replay the curve is the one the nurse saw at that hour
+  const fc = forecastPoints(s, s?.forecast?.length ? { from_hour: s.hour, points: s.forecast } : replay ? null : D.forecast);
   const mx = Math.max(1e-9, ...(s?.drivers || []).map((d) => Math.abs(d.shap)));
 
   return (
@@ -218,7 +219,7 @@ export function PatientDetail() {
         <div className="mt-2 flex items-start gap-1.5 text-xs text-mut">
           <Info className="mt-px" />
           <span>
-            Одоогийн оноо = <b>дараагийн 6 цагт</b> сепсисийн шалгуур хангагдах магадлал. Тасархай шугам, сүүдэр: эрсдэлийн цаашдын 6 цагийн таамаг, 80% хүрээтэй. B эмнэлгийн 10,000 өвчтөн дээр шалгахад бодит эрсдэл 80% тохиолдолд энэ хүрээнд орсон. Шугаман чиг үргэлжлүүлэх нь "одоогийн түвшиндээ үлдэнэ" гэснээс нарийвчлал муу гарсан тул төв шугам тэгш. LightGBM; хэвтсэн хугацааг (ICULOS) өгөгдлийн артефакт тул тооцдоггүй. Сургалтад ороогүй эмнэлэг дээр AUROC 0.787 (артефактгүй цаг дээр 0.760). Оноо калибровкгүй, онош биш.
+            Одоогийн оноо = <b>дараагийн 6 цагт</b> сепсисийн шалгуур хангагдах магадлал. Тасархай шугам, сүүдэр: тусдаа ML загварын дараагийн 6 цагийн таамаг ба 80% хүрээ. B эмнэлгийн 10,000 өвчтөн дээр "одоогийн түвшиндээ үлдэнэ" гэснээс 7–18% нарийн, эрсдэл мэдэгдэхүйц өөрчлөгдөхөд чиглэлийг 64–72% зөв таасан. Зөвхөн график, дохионд ашиглагддаггүй. LightGBM; хэвтсэн хугацааг (ICULOS) өгөгдлийн артефакт тул тооцдоггүй. Сургалтад ороогүй эмнэлэг дээр AUROC 0.787 (артефактгүй цаг дээр 0.760). Оноо калибровкгүй, онош биш.
           </span>
         </div>
       </Card>
