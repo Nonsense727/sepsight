@@ -1,0 +1,67 @@
+{
+ "false_alarm_patients_at_alert": {
+  "patients": 855,
+  "NEWS2 median": 5.0,
+  "NEWS2 >= 5 (%)": 51.6,
+  "HR > 100 (%)": 49.9,
+  "SBP < 100 (%)": 33.1,
+  "Resp >= 22 (%)": 44.4,
+  "Temp > 38 or < 36 (%)": 48.7,
+  "Lactate > 2 (%)": 22.6,
+  "WBC > 12 or < 4 (%)": 30.1,
+  "Creatinine >= 2 (%)": 17.2,
+  "Platelets < 100 (%)": 10.4,
+  "Bilirubin >= 2 (%)": 5.8,
+  "at least one organ-dysfunction sign (%)": 57.2,
+  "NEWS2>=5 or organ sign (%)": 78.2
+ },
+ "true_alarm_septic_at_alert": {
+  "patients": 235,
+  "NEWS2 median": 4.0,
+  "NEWS2 >= 5 (%)": 47.2,
+  "HR > 100 (%)": 46.4,
+  "SBP < 100 (%)": 30.6,
+  "Resp >= 22 (%)": 44.3,
+  "Temp > 38 or < 36 (%)": 48.1,
+  "Lactate > 2 (%)": 34.5,
+  "WBC > 12 or < 4 (%)": 46.0,
+  "Creatinine >= 2 (%)": 23.8,
+  "Platelets < 100 (%)": 19.1,
+  "Bilirubin >= 2 (%)": 11.5,
+  "at least one organ-dysfunction sign (%)": 70.2,
+  "NEWS2>=5 or organ sign (%)": 82.1
+ },
+ "never_alerted_nonseptic_random_hour": {
+  "patients": 8580,
+  "NEWS2 median": 1.0,
+  "NEWS2 >= 5 (%)": 7.4,
+  "HR > 100 (%)": 12.9,
+  "SBP < 100 (%)": 10.2,
+  "Resp >= 22 (%)": 18.0,
+  "Temp > 38 or < 36 (%)": 9.1,
+  "Lactate > 2 (%)": 5.0,
+  "WBC > 12 or < 4 (%)": 18.8,
+  "Creatinine >= 2 (%)": 8.7,
+  "Platelets < 100 (%)": 6.5,
+  "Bilirubin >= 2 (%)": 2.8,
+  "at least one organ-dysfunction sign (%)": 27.1,
+  "NEWS2>=5 or organ sign (%)": 30.7
+ },
+ "pitch_numbers": {
+  "septic_patients": 565,
+  "alerted_before_onset": 235,
+  "sensitivity_pct": 41.6,
+  "nonseptic_patients": 9435,
+  "false_alarm_patients": 855,
+  "false_alarm_pct": 9.1,
+  "PPV_pct": 21.6,
+  "lead_h_median": 24.0,
+  "lead_h_mean": 47.6,
+  "lead_h_IQR": [
+   5.0,
+   66.0
+  ],
+  "alerted_at_least_6h_before_pct_of_septic": 31.0,
+  "alerted_within_12h_before_pct_of_septic": 14.7
+ }
+}
