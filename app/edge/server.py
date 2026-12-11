@@ -59,7 +59,10 @@ class Gateway:
         self.db.executescript(SCHEMA)
         if "discharged" not in [r[1] for r in self.db.execute("PRAGMA table_info(patients)")]:
             self.db.execute("ALTER TABLE patients ADD COLUMN discharged TEXT")
+        if "forecast" not in [r[1] for r in self.db.execute("PRAGMA table_info(scores)")]:
+            self.db.execute("ALTER TABLE scores ADD COLUMN forecast TEXT")
         self.model = engine.Model()
+        self.forecaster = engine.Forecaster() if engine.Forecaster.available() else None
         self.kb = KB()
         last = self.db.execute("SELECT MAX(ts) FROM obs").fetchone()[0]   # resume the clock after a restart
         self.clock = _dt(last)
@@ -213,9 +216,16 @@ class Gateway:
         latest = self.latest(pid, when)
         nw = engine.news2(latest["values"], latest.get("o2"), latest.get("avpu"))
         prev = self.db.execute("SELECT level FROM scores WHERE pid=? AND hour<? ORDER BY hour DESC LIMIT 1", (pid, hour)).fetchone()
-        self.db.execute("INSERT OR REPLACE INTO scores VALUES(?,?,?,?,?,?,?,?,?)",
+        fc = None
+        if self.forecaster:          # chart only: risk 1..6 h ahead with an 80 % band
+            past = {r["hour"]: r["risk"] for r in self.db.execute(
+                "SELECT hour, risk FROM scores WHERE pid=? AND hour>=? AND hour<?", (pid, hour - 6, hour)).fetchall()}
+            past[hour] = risk
+            fc = self.forecaster.predict(dict(zip(self.model.names, x[0].tolist())), past, hour)
+        self.db.execute("INSERT OR REPLACE INTO scores(pid, hour, ts, risk, news2, level, news_missing, drivers, model, forecast) "
+                        "VALUES(?,?,?,?,?,?,?,?,?,?)",
                         (pid, hour, _iso(when), risk, nw["total"], nw["level"], json.dumps({"parts": nw["parts"], "missing": nw["missing"]}),
-                         engine.dumps(drv), self.model.version))
+                         engine.dumps(drv), self.model.version, json.dumps(fc) if fc else None))
         # ---- alerts ----  (all endpoints are async: one thread owns the SQLite connection)
         if risk >= engine.THRESHOLD:
             recent = self.db.execute("SELECT 1 FROM alerts WHERE pid=? AND kind='ml' AND hour>?",
@@ -428,14 +438,17 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
         if p is None:
             raise HTTPException(404)
         obs = pd.read_sql_query("SELECT hour, name, value FROM obs WHERE pid=?", gw.db, params=(pid,))
-        sc = pd.read_sql_query("SELECT hour, ts, risk, news2, level, news_missing, drivers FROM scores WHERE pid=? ORDER BY hour", gw.db, params=(pid,))
+        sc = pd.read_sql_query("SELECT hour, ts, risk, news2, level, news_missing, drivers, forecast FROM scores WHERE pid=? ORDER BY hour", gw.db, params=(pid,))
         wide = obs.pivot_table(index="hour", columns="name", values="value", aggfunc="mean") if len(obs) else pd.DataFrame()
         series = {c: {int(h): float(v) for h, v in wide[c].dropna().items()} for c in wide.columns}
         al = [dict(r) for r in gw.db.execute("SELECT * FROM alerts WHERE pid=? ORDER BY id", (pid,)).fetchall()]
+        last_fc = sc.forecast.iloc[-1] if len(sc) and sc.forecast.iloc[-1] else None
         return {"patient": dict(p), "series": series, "alerts": al,
                 "first_ts": p["first_ts"], "truth": sim.truth(pid) if sim else None,
-                "scores": [{**{k: v for k, v in r.items() if k != "news_missing"}, "news": json.loads(r["news_missing"]),
-                            "drivers": json.loads(r["drivers"])} for r in sc.to_dict("records")]}
+                "forecast": {"from_hour": int(sc.hour.iloc[-1]), "points": json.loads(last_fc)} if last_fc else None,
+                "scores": [{**{k: v for k, v in r.items() if k not in ("news_missing", "forecast")}, "news": json.loads(r["news_missing"]),
+                            "drivers": json.loads(r["drivers"]), "forecast": json.loads(r["forecast"]) if r["forecast"] else None}
+                           for r in sc.to_dict("records")]}
 
     @app.get("/api/patients/{pid}/isbar")
     async def get_isbar(pid: str):

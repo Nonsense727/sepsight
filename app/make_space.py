@@ -58,6 +58,10 @@ def build():
     for d in ["model_cap48_t103", "model_cap48_t102"]:
         (OUT / "results" / d).mkdir(parents=True)
         shutil.copy(ROOT / "results" / d / "lgbm_v0.txt", OUT / "results" / d)
+    (OUT / "results" / "forecast").mkdir(parents=True)       # 6 h risk-curve forecaster (chart only)
+    for f in (ROOT / "results" / "forecast").iterdir():
+        if f.suffix in (".txt", ".json"):
+            shutil.copy(f, OUT / "results" / "forecast")
     (OUT / "demo").mkdir()
     shutil.copy(ROOT / "demo" / "demo_data.json", OUT / "demo")
     (OUT / "data").mkdir()

@@ -49,6 +49,54 @@ class Model:
         return risk, contrib
 
 
+FORECAST_DIR = ROOT / "results" / "forecast"
+
+
+def _logit(p):
+    p = min(max(float(p), 1e-4), 1 - 1e-4)
+    return math.log(p / (1 - p))
+
+
+def _sig(z):
+    return 1 / (1 + math.exp(-z))
+
+
+class Forecaster:
+    """Risk 1..6 h ahead for the chart (scripts/train_forecaster.py): mean + 10/90 % quantiles of the change in
+    logit risk, from the model features and the recent risk path. Beat the flat forecast on hospital-B test
+    patients at every horizon (MAE -7..-18 %). Display only: never used for alerts."""
+    K = 6
+
+    def __init__(self):
+        meta = json.loads((FORECAST_DIR / "metrics.json").read_text())
+        self.cols = meta["input_columns"]
+        self.m = {(k, kind): lgb.Booster(model_file=str(FORECAST_DIR / f"h{k}_{kind}.txt"))
+                  for k in range(1, self.K + 1) for kind in ("mean", "q10", "q90")}
+
+    @staticmethod
+    def available() -> bool:
+        return os.environ.get("SEPSIGHT_FORECAST", "1") == "1" and (FORECAST_DIR / "metrics.json").exists()
+
+    def predict(self, feats: dict, risks: dict, hour: int) -> list:
+        """feats: model features at `hour`; risks: {hour: risk} for this patient up to `hour` (inclusive)."""
+        z = {h: _logit(r) for h, r in risks.items() if hour - 6 <= h <= hour}
+        z0 = z[hour]
+        path = {"z0": z0, "n_hours": min(hour, 48)}
+        for j in range(1, 7):
+            path[f"z_lag{j}"] = z.get(hour - j, np.nan)
+        path["z_d3"] = z0 - z[hour - 3] if hour - 3 in z else np.nan
+        path["z_d6"] = z0 - z[hour - 6] if hour - 6 in z else np.nan
+        w = list(z.values())
+        path["z_min7"], path["z_max7"] = min(w), max(w)
+        path["z_std7"] = float(np.std(w, ddof=1)) if len(w) > 1 else np.nan
+        x = np.array([[feats.get(c, path.get(c, np.nan)) for c in self.cols]], dtype=np.float32)
+        out = []
+        for k in range(1, self.K + 1):
+            mid, a, b = (float(self.m[(k, kind)].predict(x, num_threads=1)[0]) for kind in ("mean", "q10", "q90"))
+            out.append({"h": k, "mid": round(_sig(z0 + mid), 5), "lo": round(_sig(z0 + min(a, b)), 5), "hi": round(_sig(z0 + max(a, b)), 5)})
+        return out
+
+
 def hourly_table(pid: str, obs: pd.DataFrame, info: dict, upto_hour: int) -> pd.DataFrame:
     """obs: rows (hour, name, value). Returns the raw hourly frame in PhysioNet layout, hours 0..upto."""
     h = pd.DataFrame({"hour": np.arange(upto_hour + 1)})
