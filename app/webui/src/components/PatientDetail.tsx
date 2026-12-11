@@ -269,6 +269,7 @@ export function PatientDetail() {
       </Card>
 
       <VitalTiles D={D} maxH={maxH} ward={ward} parts={s?.news?.parts || {}} />
+      {!cloud && !replay && <Card className="p-4"><IsbarCard pid={pid} /></Card>}
 
     </main>
     <aside className="grid gap-4 max-[1180px]:col-start-2 max-[760px]:col-auto">
@@ -315,7 +316,6 @@ export function PatientDetail() {
             })}
           </ul>
         </Card>
-      {!cloud && !replay && <Card className="p-4"><IsbarCard pid={pid} /></Card>}
     </aside>
     </>
   );
