@@ -75,7 +75,7 @@ export function EntryDialog({ open, onOpenChange }: { open: boolean; onOpenChang
       <DialogContent>
         <form onSubmit={submit}>
           <DialogTitle>Амин үзүүлэлт оруулах</DialogTitle>
-          <DialogDescription>Хэмжилтийн цаг: {fmt(clock)} (симуляцийн цаг)</DialogDescription>
+          <DialogDescription>{fmt(clock)} · симуляцийн цаг</DialogDescription>
           <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5">
             <Label className="col-span-2">
               Өвчтөн

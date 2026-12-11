@@ -151,7 +151,7 @@ export function cloudApi(sb: SupabaseClient): Api {
       const r = await q<Row[]>(sb.from("explanations").select("payload,hour").eq("pid", pid).order("hour", { ascending: false }).limit(1));
       return r.length
         ? { ...r[0].payload, hour: r[0].hour, cached: true }
-        : { error: "Энэ өвчтөнд тайлбар алга. Тайлбарыг edge дээрх самбараас гаргана." };
+        : { error: "Тайлбар алга (edge дээр гаргана)" };
     },
     subscribe(onChange, onStatus) {
       const ch = sb

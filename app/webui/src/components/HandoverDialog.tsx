@@ -37,9 +37,7 @@ export function HandoverDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         <div className="flex flex-wrap items-start gap-2">
           <div className="min-w-[220px] flex-1">
             <DialogTitle>Ээлж хүлээлцэх (ISBAR)</DialogTitle>
-            <DialogDescription>
-              Өвчтөн бүрийн сүүлийн тайлан{S.isbar_auto === false ? " (энэ демо дээр зөвхөн товчоор)" : ", 08:00 ба 20:00-д автоматаар гарна"}. I ба R-ийг код, S, B, A-г GenAI бичиж кодоор шалгагдана.
-            </DialogDescription>
+            <DialogDescription>Сүүлийн тайлан{S.isbar_auto === false ? "" : " · 08:00, 20:00-д автоматаар"}</DialogDescription>
           </div>
           <Button size="sm" onClick={async () => {
             const r = await isbar.all().catch(() => null);
@@ -49,8 +47,8 @@ export function HandoverDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <DialogClose asChild><Button size="sm"><X />Хаах</Button></DialogClose>
         </div>
         {q.data && !list.length ? <Empty>Өвчтөн алга</Empty> : list.map((x) => (
-          <div key={x.pid} className="mt-2.5 rounded-[10px] border border-line px-3.5 py-2.5">
-            <h4 className="m-0 flex items-center gap-2 text-sm font-semibold">{x.bed} <span className="src font-normal">{x.pid} · {x.mode === "ward" ? "тасаг" : "ЭМТ"}</span></h4>
+          <div key={x.pid} className="mt-3 rounded-xl border border-line px-4 py-3">
+            <h4 className="m-0 mb-1 flex items-center gap-2 font-display text-[15px] font-semibold">{x.bed} <span className="src font-normal">{x.pid} · {x.mode === "ward" ? "тасаг" : "ЭМТ"}</span></h4>
             {x.report ? <IsbarBody r={x.report} /> : <div className="src">Тайлан алга</div>}
           </div>
         ))}

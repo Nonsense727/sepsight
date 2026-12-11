@@ -1,6 +1,5 @@
-// Left panel "Орнууд": ICU / ward tabs, status summary and the bed rows (worst first).
-import { BedDouble, ClipboardPen, ClipboardX, Clock, ClockAlert, Monitor, MonitorOff, TriangleAlert, UserPlus } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+// Left panel "Орнууд": ICU / ward segmented tabs, status summary and the bed rows (worst first).
+import { BedDouble, ClipboardPen, Clock, ClockAlert, Monitor, TriangleAlert, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -10,6 +9,7 @@ import type { PatientRow, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useDash } from "@/state";
 import { RiskSpark } from "./Sparkline";
+import { STATUS, StatusPill } from "./Status";
 
 function Due({ p, clock }: { p: PatientRow; clock: string | null }) {
   if (p.mode !== "ward") return <span className="inline-flex items-center gap-1"><Monitor />монитор</span>;
@@ -25,46 +25,42 @@ function BedRow({ p }: { p: PatientRow }) {
   const s = p.score;
   const st = status(p, S.threshold);
   const rc = riskCls(s?.risk, S.threshold);
-  const l = s ? LVL[s.level] : null;
+  const tone = s ? LVL[s.level][1] : "none";
   const on = p.pid === sel;
+  const StIcon = STATUS[st].Icon;
   return (
     <button
       type="button"
       data-pid={p.pid}
       aria-pressed={on}
+      aria-label={`${p.bed} ${p.pid} · ${STATUS[st].text}`}
       // select on pointerdown: a live refresh between press and release must not swallow the click
       onPointerDown={(e) => e.button === 0 && select(p.pid)}
       onClick={() => select(p.pid)}
       className={cn(
-        "grid w-full cursor-pointer grid-cols-[44px_minmax(0,1fr)_84px_62px] items-center gap-x-2.5 gap-y-1 rounded-[10px] border border-l-4 border-line border-l-transparent bg-sf py-2.5 pl-3 pr-2.5 text-left hover:border-mut",
-        st === "bad" && "border-l-bad",
-        st === "warn" && "border-l-warn",
-        on && "border-acc bg-accbg hover:border-acc",
-        on && st === "bad" && "border-l-bad",
-        on && st === "warn" && "border-l-warn",
+        "relative grid w-full cursor-pointer grid-cols-[40px_minmax(0,1fr)_72px_58px] items-center gap-x-2.5 overflow-hidden rounded-lg border border-transparent py-2.5 pl-3.5 pr-2.5 text-left transition-colors hover:bg-sf2",
+        on && "border-acc/60 bg-accbg hover:bg-accbg",
       )}
     >
-      <span className="num text-[22px] leading-none">
+      {st !== "ok" && <span className={cn("absolute inset-y-2 left-0 w-[3px] rounded-r", STATUS[st].bar)} aria-hidden="true" />}
+      <span className="num text-[22px] leading-none tracking-tight">
         {(p.bed || "").replace(/\D/g, "") || "—"}
-        <small className="mt-1 block font-sans text-[10px] font-medium tracking-[.2px] text-mut">{p.mode === "ward" ? "ТАСАГ" : "ЭМТ"}</small>
+        <small className="mt-1 block font-sans text-[10px] font-semibold tracking-[.06em] text-mut">{p.mode === "ward" ? "ТАСАГ" : "ЭМТ"}</small>
       </span>
-      <span>
-        <span className="block truncate text-[13px] font-semibold">{p.pid}</span>
-        <span className="flex flex-wrap items-center gap-2 text-xs text-mut">
-          {p.age != null ? `${Math.round(p.age)} нас` : ""}
-          {p.gender != null ? " · " + sexTxt(p.gender) : ""}
-        </span>
-        <span className="flex flex-wrap items-center gap-2 text-xs text-mut">
+      <span className="grid gap-0.5">
+        <span className="truncate text-[13px] font-semibold">{p.pid}</span>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-mut [&_svg.lucide]:size-3.5">
+          {p.age != null && <span>{Math.round(p.age)} нас{p.gender != null ? " · " + sexTxt(p.gender) : ""}</span>}
           <Due p={p} clock={S.clock} />
           {p.open_alerts > 0 && <span className="inline-flex items-center gap-0.5 font-semibold text-bad"><TriangleAlert />{p.open_alerts}</span>}
         </span>
       </span>
-      <span>
-        <RiskSpark vals={p.risk_hist || []} w={84} h={30} color={css(rc === "bad" ? "--bad" : rc === "warn" ? "--warn" : "--acc")} thr={S.threshold} />
-      </span>
-      <span className="text-right">
-        <span className={cn("num block text-[19px] leading-[1.1]", toneText[rc])}>{pct(s?.risk)}</span>
-        <Badge variant={l ? l[1] : "none"}>N {s ? s.news2 : "–"}</Badge>
+      <RiskSpark vals={p.risk_hist || []} w={72} h={28} color={css(rc === "bad" ? "--bad" : rc === "warn" ? "--warn" : "--acc")} thr={S.threshold} />
+      <span className="grid justify-items-end gap-1">
+        <span className={cn("num inline-flex items-center gap-1 text-[18px] leading-none", toneText[rc])}>
+          {st !== "ok" && <StIcon className="!size-3.5" />}{pct(s?.risk)}
+        </span>
+        <span className={cn("text-[11px] font-semibold", toneText[tone])}>NEWS {s ? s.news2 : "–"}</span>
       </span>
     </button>
   );
@@ -79,43 +75,45 @@ export function BedBoard({ onAdmit, error }: { onAdmit: () => void; error?: stri
   const count = (u: Unit) => {
     const xs = all.filter((p) => unitOf(p) === u);
     const b = xs.filter((p) => status(p, S.threshold) === "bad").length;
-    return <>{xs.length}{b ? <> · <span className="text-bad">{b}</span></> : null}</>;
+    return (
+      <span className="inline-flex items-center gap-1 text-xs tabular-nums text-mut">
+        {xs.length}
+        {b > 0 && <span className="inline-flex items-center gap-0.5 rounded-full bg-badbg px-1.5 font-semibold text-bad"><TriangleAlert className="!size-3" />{b}</span>}
+      </span>
+    );
   };
-  const tabN = "rounded-full bg-sf px-1.5 py-px text-[11px] text-mut";
   return (
     <Card className="self-start">
       <CardHeader>
-        <BedDouble />
+        <BedDouble className="text-mut" />
         <CardTitle>Орнууд</CardTitle>
-        <span className="text-xs text-mut">{all.length ? `${all.length} өвчтөн` : ""}</span>
+        <span className="text-xs tabular-nums text-mut">{all.length || ""}</span>
         {simStatus?.enabled && !cloud && (
           <Button size="sm" className="ml-auto" onClick={onAdmit}><UserPlus />Хүлээн авах</Button>
         )}
       </CardHeader>
-      <Tabs value={tab} onValueChange={(v) => chooseTab(v as Unit)}>
-        <TabsList className="px-2.5 pt-2.5">
-          <TabsTrigger value="icu"><Monitor />ЭМТ · монитор<span className={tabN}>{count("icu")}</span></TabsTrigger>
-          <TabsTrigger value="ward"><ClipboardPen />Тасаг · гараар<span className={tabN}>{count("ward")}</span></TabsTrigger>
-        </TabsList>
-      </Tabs>
-      {ps.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 px-3.5 pt-2.5">
-          <Badge variant="bad">Анхаарах {n.bad}</Badge>
-          <Badge variant="warn">Ажиглах {n.warn}</Badge>
-          <Badge variant="ok">Тогтвортой {n.ok}</Badge>
-        </div>
-      )}
-      <div className="grid gap-1.5 p-2.5">
+      <div className="grid gap-2.5 p-3">
+        <Tabs value={tab} onValueChange={(v) => chooseTab(v as Unit)}>
+          <TabsList>
+            <TabsTrigger value="icu"><Monitor />ЭМТ{count("icu")}</TabsTrigger>
+            <TabsTrigger value="ward"><ClipboardPen />Тасаг{count("ward")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        {ps.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {(["bad", "warn", "ok"] as const).map((k) => <StatusPill key={k} st={k} n={n[k]} className={n[k] ? "" : "opacity-55"} />)}
+          </div>
+        )}
+      </div>
+      <div className="grid gap-0.5 px-1.5 pb-1.5">
         {error ? (
-          <Empty>Үүлтэй холбогдож чадсангүй: {error}</Empty>
+          <Empty>Үүлтэй холбогдсонгүй: {error}</Empty>
         ) : !loaded ? (
-          <Empty icon={<MonitorOff />}>Өвчтөн алга. Mock мониторыг ажиллуулна уу.</Empty>
+          <Empty>Ачаалж байна…</Empty>
         ) : ps.length ? (
           ps.map((p) => <BedRow key={p.pid} p={p} />)
         ) : (
-          <Empty icon={tab === "icu" ? <MonitorOff /> : <ClipboardX />}>
-            {tab === "icu" ? "ЭМТ-д" : "Тасагт"} өвчтөн алга.{simStatus?.enabled && !cloud ? " «Хүлээн авах» товчоор өвчтөн нэмнэ үү." : ""}
-          </Empty>
+          <Empty>{tab === "icu" ? "ЭМТ-д" : "Тасагт"} өвчтөн алга</Empty>
         )}
       </div>
     </Card>
@@ -124,7 +122,7 @@ export function BedBoard({ onAdmit, error }: { onAdmit: () => void; error?: stri
 
 export function Empty({ icon, children, className }: { icon?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("px-4 py-7 text-center text-mut [&>svg.lucide]:mx-auto [&>svg.lucide]:mb-2 [&>svg.lucide]:block [&>svg.lucide]:size-7 [&>svg.lucide]:opacity-60", className)}>
+    <div className={cn("px-4 py-8 text-center text-[13px] text-mut [&>svg.lucide]:mx-auto [&>svg.lucide]:mb-2 [&>svg.lucide]:block [&>svg.lucide]:size-6 [&>svg.lucide]:opacity-50", className)}>
       {icon}
       {children}
     </div>
