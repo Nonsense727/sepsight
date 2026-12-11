@@ -51,7 +51,7 @@ def env():
 def build():
     if OUT.exists():
         shutil.rmtree(OUT)
-    ign = shutil.ignore_patterns(".env", "*.db", "*.db-*", "__pycache__", "*.pyc", "*.log")
+    ign = shutil.ignore_patterns(".env", "*.db", "*.db-*", "__pycache__", "*.pyc", "*.log", "node_modules", "dist")
     shutil.copytree(ROOT / "app", OUT / "app", ignore=ign)
     (OUT / "scripts").mkdir(parents=True)
     shutil.copy(ROOT / "scripts" / "features.py", OUT / "scripts")
@@ -67,6 +67,7 @@ def build():
     for f in ["Dockerfile", "start.sh"]:
         shutil.copy(ROOT / "space" / f, OUT)
     (OUT / "requirements.txt").write_text(REQS)
+    (OUT / ".dockerignore").write_text("**/node_modules\n**/dist\n.git\n")
     (OUT / "README.md").write_text(README)
     assert not list(OUT.rglob(".env")), "secret file in build"
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file()) / 1e6
