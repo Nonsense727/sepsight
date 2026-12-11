@@ -16,7 +16,15 @@ curl -X POST localhost:8000/api/reset
 .venv/bin/python -m app.mock_monitor --mode icu  --patients demo:0:4 --speed 1 &
 .venv/bin/python -m app.mock_monitor --mode ward --patients demo:4:8 --bed-offset 4 --speed 1 --skip-prob 0.1 &
 ```
-Сувилагчийн самбар: http://localhost:8000. Орны жагсаалт эрсдэл болон дохиогоор эрэмбэлэгдэнэ. Өвчтөн бүрт эрсдэлийн график, NEWS2, SHAP шалтгаан, амин үзүүлэлт, дохио харагдана. Дохионд "Танилцсан" дарна. "+ Хэмжилт оруулах" товчоор сувилагч гараар утга оруулна. Самбар шууд (SSE) шинэчлэгдэнэ. Chart.js-ийг cdnjs-ээс татдаг тул интернэт хэрэгтэй.
+Сувилагчийн самбар: http://localhost:8000. Орны жагсаалт эрсдэл болон дохиогоор эрэмбэлэгдэнэ. Өвчтөн бүрт эрсдэлийн график, NEWS2, SHAP шалтгаан, амин үзүүлэлт, дохио харагдана. Дохионд "Танилцсан" дарна. "+ Хэмжилт оруулах" товчоор сувилагч гараар утга оруулна. Самбар шууд (SSE) шинэчлэгдэнэ.
+
+Самбар `app/webui/` дотор: Vite + React + TypeScript + Tailwind CSS + shadcn/ui, график Chart.js (react-chartjs-2), өгөгдөл TanStack Query. Gateway нь `app/webui/dist`-ийг (байхгүй бол хуучин `app/web/index.html`-ийг) `/`-д үйлчилнэ. Build хийх (Node 22+):
+
+```bash
+cd app/webui && npm ci && npm run build
+```
+
+Хөгжүүлэлт: gateway-г :8000-д ажиллуулаад `cd app/webui && npm run dev` (http://localhost:5173, `/api`-г :8000 руу дамжуулна). Render-ийн Docker нь UI-г node шатанд өөрөө build хийнэ.
 
 ## Бүрэлдэхүүн
 | Файл | Үүрэг |
@@ -26,7 +34,8 @@ curl -X POST localhost:8000/api/reset
 | `app/edge/engine.py` | Цагийн хүснэгт → `scripts/features.py` (сургалттай ижил) → Cap48 → LightGBM ×2 + SHAP. NEWS2, давтан хэмжих хугацаа. |
 | `app/edge/server.py` | MLLP сонсогч, SQLite, дохио (ML босго 0.0982 + 12ц давталтгүй, NEWS2 өсөлт, хоцорсон хэмжилт), REST + SSE |
 | `app/mock_monitor.py` | B өвчтөнүүдийг хурдасгаж дахин тоглуулна |
-| `app/web/index.html` | Сувилагчийн самбар (gateway өөрөө үйлчилнэ) |
+| `app/webui/` | Сувилагчийн самбар: React + TypeScript + Tailwind + shadcn/ui (build: `app/webui/dist`, gateway өөрөө үйлчилнэ) |
+| `app/web/index.html` | Хуучин нэг файлтай самбар (`dist` build хийгээгүй үед нөөц) |
 | `app/test_parity.py` | Gateway-ийн шууд тооцоолсон эрсдэл = сургалтын үеийн таамаглал эсэхийг шалгана |
 
 ## API
@@ -65,7 +74,7 @@ Gateway-ийн шууд тооцоолол сургалтын үеийн таа�
 - Gateway эхлэхэд sync автоматаар асна (`GET /api/sync`). Өөрчлөлт бүр дотоод `outbox`-д бичигдэж, хүснэгт тус бүрээр багцлан илгээгдэнэ. Интернэтгүй үед хүлээгээд, холболт сэргэхэд илгээнэ.
 - Үүлэнд гарах өгөгдөл: өвчтөн (нууцалсан ID, ор, нас, хүйс), цагийн амин үзүүлэлт, оноо + SHAP, дохио, тайлбар. Минутын түүхий утга, HL7 лог эмнэлэгт үлдэнэ.
 - Үүлэн самбар: `http://localhost:8000/?cloud`. Зөвхөн унших эрхтэй (anon түлхүүр + RLS), Supabase Realtime-аар шууд шинэчлэгдэнэ.
-- Байршуулах: `.venv/bin/python -m app.make_cloud_site` → `deploy/cloud/`-ийг Vercel, Netlify эсвэл Cloudflare Pages-д тавина.
+- Байршуулах: `.venv/bin/python -m app.make_cloud_site` (`app/webui`-г build хийнэ; `--no-build` бол бэлэн `dist`) → `deploy/sepsight/`-ийг GitHub Pages, Vercel, Netlify эсвэл Cloudflare Pages-д тавина.
 - Шалгалт (2026-12-06, Seoul ap-northeast-2): 60 цагийн дахин тоглуулалтын дараа орон нутгийн SQLite ба Supabase хоёрт 8 өвчтөн, 305 оноо, 81 дохио яг таарсан. Үүлэн самбар 8 секундэд симуляцийн 6 цагийг шууд дагасан.
 
 ## Өвчтөний симулятор (демо)

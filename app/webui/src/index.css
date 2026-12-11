@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+/* VOICE: calm clinical work tool for ward nurses; dense but legible, nothing decorative.
+   IDEA: a central monitoring station: a bed board on the left, one patient's large readouts on the right.
+   COLOUR and TYPE: steel and white (night: graphite), alarm red / amber / green only for status, monitor
+   parameter colours (HR green, SpO2 cyan, BP red, RR yellow, temp violet); Inter Tight numerals + Inter.
+   LAYOUT: top bar | bed board 340px | patient detail | alert feed 300px; stacks below 1180 / 760px.
+   Light / dark follows prefers-color-scheme through light-dark(); data-theme on <html> can force one. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#e9edf1, #0d1013);
+  --sf: light-dark(#fff, #161a1e);
+  --sf2: light-dark(#f4f6f8, #1c2126);
+  --ink: light-dark(#11161b, #e8ebee);
+  --mut: light-dark(#5a6571, #8d98a4);
+  --line: light-dark(#d6dce2, #262c33);
+  --top: light-dark(#11161b, #0a0c0e);
+  --bad: light-dark(#d42a1f, #ff5c50);
+  --warn: light-dark(#b76b00, #f4b041);
+  --ok: light-dark(#1d7a4c, #4cc38a);
+  --acc: light-dark(#1d5fa8, #7cb6f0);
+  --badbg: light-dark(#fde9e7, #3a1714);
+  --warnbg: light-dark(#fdf1de, #3a2a10);
+  --okbg: light-dark(#e3f4ea, #12301f);
+  --accbg: light-dark(#e6effa, #14263a);
+  --hr: light-dark(#0e8a47, #3ddc84);
+  --spo2: light-dark(#0779ad, #38c2f8);
+  --bp: light-dark(#c2332b, #ff7a70);
+  --rr: light-dark(#9a6e00, #f2c94c);
+  --temp: light-dark(#7a4fc0, #b894ff);
+  --lab: light-dark(#4b5563, #c3cad3);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-sf: var(--sf);
+  --color-sf2: var(--sf2);
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-line: var(--line);
+  --color-top: var(--top);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-ok: var(--ok);
+  --color-acc: var(--acc);
+  --color-badbg: var(--badbg);
+  --color-warnbg: var(--warnbg);
+  --color-okbg: var(--okbg);
+  --color-accbg: var(--accbg);
+  --color-hr: var(--hr);
+  --color-spo2: var(--spo2);
+  --color-bp: var(--bp);
+  --color-rr: var(--rr);
+  --color-temp: var(--temp);
+  --color-lab: var(--lab);
+
+  /* shadcn/ui semantic names, mapped onto the SepSight palette */
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card: var(--sf);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--sf);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--acc);
+  --color-primary-foreground: #fff;
+  --color-secondary: var(--sf2);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--sf2);
+  --color-muted-foreground: var(--mut);
+  --color-accent: var(--accbg);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--bad);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--acc);
+
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: "Inter Tight", Inter, sans-serif;
+}
+
+@layer base {
+  * { box-sizing: border-box; min-width: 0; border-color: var(--line); }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.45 Inter, system-ui, sans-serif;
+    overflow-x: clip;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+}
+
+@layer components {
+  /* big tabular numerals for readouts */
+  .num { font-family: "Inter Tight", Inter, sans-serif; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .src { font-size: 12px; color: var(--mut); }
+  /* lucide icons default to 16px like the old dashboard */
+  svg.lucide { width: 16px; height: 16px; stroke-width: 2; flex: none; }
+  /* legend swatches */
+  .sw { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+  .sw.d { height: 0; border-top: 2px dashed var(--bad); }
+  .sw.c { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+  .sw.f { width: 12px; height: 12px; border-radius: 3px; background: var(--accbg); border: 1px solid var(--line); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

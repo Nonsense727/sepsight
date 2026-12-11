@@ -614,8 +614,10 @@ def make_app(gw: Gateway, mllp_port: int, sim=None, sim_demo=False):
                 gw.subs.remove(q)
         return StreamingResponse(stream(), media_type="text/event-stream")
 
-    web = Path(__file__).resolve().parents[1] / "web"
-    if web.exists():
+    # nurse dashboard: the React build (app/webui/dist, `npm run build` in app/webui), else the legacy single page
+    here = Path(__file__).resolve().parents[1]
+    web = next((d for d in [here / "webui" / "dist", here / "web"] if (d / "index.html").exists()), None)
+    if web:
         app.mount("/", StaticFiles(directory=web, html=True), name="web")
     return app
 
