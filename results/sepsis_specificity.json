@@ -1,0 +1,57 @@
+{
+ "1_within_NEWS2_strata": {
+  "NEWS2 0-2": {
+   "hours": 247568,
+   "sepsis_label_share_pct": 0.94,
+   "AUROC_risk_inside": 0.774
+  },
+  "NEWS2 3-4": {
+   "hours": 89345,
+   "sepsis_label_share_pct": 1.8,
+   "AUROC_risk_inside": 0.753
+  },
+  "NEWS2 5-6": {
+   "hours": 31929,
+   "sepsis_label_share_pct": 3.01,
+   "AUROC_risk_inside": 0.724
+  },
+  "NEWS2 >=7": {
+   "hours": 10117,
+   "sepsis_label_share_pct": 4.42,
+   "AUROC_risk_inside": 0.695
+  }
+ },
+ "1_overall": {
+  "AUROC_risk": 0.787,
+  "AUROC_NEWS2": 0.644
+ },
+ "2_added_value": {
+  "AUROC_NEWS2_only": 0.644,
+  "AUROC_NEWS2_plus_risk": 0.787,
+  "OR_per_1SD_risk_adjusted_for_NEWS2": 2.41,
+  "OR_per_1SD_NEWS2_adjusted_for_risk": 1.04
+ },
+ "3_shap_share_pct": {
+  "vital signs (values, trends, variability)": 43.4,
+  "labs (values, changes)": 22.8,
+  "demographics / admission": 17.5,
+  "measurement process (measured? how long ago? how often?)": 16.3
+ },
+ "3_top15_features": {
+  "ICULOS": 10.2,
+  "HospAdmTime": 5.6,
+  "Lactate_hours_since": 4.5,
+  "Creatinine": 4.0,
+  "Bilirubin_total": 3.6,
+  "Temp_max6": 3.5,
+  "WBC": 3.4,
+  "Lactate": 3.2,
+  "Bilirubin_total_hours_since": 3.1,
+  "Temp_count6": 3.1,
+  "Lactate_change": 2.6,
+  "Temp": 2.4,
+  "Resp_mean6": 2.4,
+  "Resp_min6": 2.4,
+  "Platelets": 2.2
+ }
+}
