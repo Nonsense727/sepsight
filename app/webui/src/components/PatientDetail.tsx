@@ -1,37 +1,38 @@
-// Patient detail: hero readouts, risk trend + NEWS2 charts (full width), explanation, ISBAR, vitals,
-// SHAP drivers and the patient's alert history. In replay mode everything is drawn as of the chosen hour.
+// Patient detail: hero readouts, risk trend + NEWS2 charts (full width), vitals, explanation with SHAP
+// drivers, the patient's alerts and the ISBAR report. In replay mode everything is drawn as of the chosen hour.
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   Activity, BellOff, CircleCheck, ClipboardPen, Clock, Flag, Gauge, History, Info, LogOut, Monitor, MousePointerClick,
-  TrendingDown, TrendingUp, User,
+  Sparkles, TrendingDown, TrendingUp, User,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, SectionHead } from "@/components/ui/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { sim } from "@/lib/api";
-import { fmt, hm, label, LVL, pct, riskCls, sexTxt, toneText } from "@/lib/format";
+import { hm, label, LVL, pct, riskCls, sexTxt, status, toneText } from "@/lib/format";
 import type { PatientDetail as PD, PatientRow, Score } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useDash } from "@/state";
 import { AlertItem } from "./AlertsFeed";
 import { Empty } from "./BedBoard";
 import { forecastPoints, NewsChart, RiskChart } from "./charts";
-import { GenAiBox, TemplateText } from "./Explanation";
+import { GenAiBox } from "./Explanation";
 import { IsbarCard } from "./Isbar";
 import { cut, ReplayBar, rpRange } from "./ReplayBar";
+import { StatusPill } from "./Status";
 import { VitalTiles } from "./VitalTiles";
 
 const TRUTH_KEY = "sepsight-truth";
 
-const chip = "inline-flex items-center gap-1 rounded-md bg-sf2 px-2 py-0.5 text-xs text-mut";
-const legend = "ml-auto flex flex-wrap gap-3 text-xs text-mut [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5";
-const h3 = "m-0 flex items-center gap-1.5 font-display text-base font-semibold";
+const chip = "inline-flex items-center gap-1 rounded-md bg-sf2 px-2 py-1 text-xs text-mut ring-1 ring-line ring-inset [&_svg.lucide]:size-3.5";
+const legend = "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mut [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5";
 
-/** Demo only: when did the real (PhysioNet Sepsis-3) onset come, and how early did the alerts fire. */
+/** Demo only: when the real (PhysioNet Sepsis-3) onset came, and how early the alerts fired. */
 function TruthBox({ D, now }: { D: PD; now: number }) {
   const tr = D.truth;
   if (!tr) return null;
@@ -43,35 +44,51 @@ function TruthBox({ D, now }: { D: PD; now: number }) {
       .map((a) => a.hour!).sort((a, b) => a - b);
   const ml = first("ml");
   const nw = first("news2");
+  const box = "mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-[13px] [&_svg.lucide]:size-4";
   if (!tr.septic)
     return (
-      <div className="mt-2 flex items-start gap-2 rounded-lg bg-okbg px-3 py-2 text-[13px]">
-        <CircleCheck className="mt-0.5" />
-        <div><b className="font-semibold">Бодит: энэ өвчтөн сепсис болоогүй.</b> {ml.length ? `ML ${ml.length} удаа дохио өгсөн: эдгээр нь худал дохио.` : "ML дохио өгөөгүй: зөв."}</div>
+      <div className={cn(box, "bg-okbg")}>
+        <span className="inline-flex items-center gap-1.5 font-semibold text-ok"><CircleCheck />Сепсис болоогүй</span>
+        <span>{ml.length ? `ML: ${ml.length} худал дохио` : "ML: дохиогүй"}</span>
       </div>
     );
   const H = tr.onset_hour ?? 0;
   const lead = (hs: number[], name: string) => {
-    if (!hs.length) return <>{name} дохио {H <= now ? "гараагүй" : "хараахан гараагүй"}</>;
+    if (!hs.length) return <span>{name}: {H <= now ? "дохиогүй" : "дохио алга"}</span>;
     const d = H - hs[0];
-    return d >= 0 ? <>{name} дохио <b className="font-semibold">{d} цагийн өмнө</b> ({at(hs[0])})</> : <>{name} дохио эхэлснээс {-d} цагийн дараа</>;
+    return d >= 0
+      ? <span>{name}: <b className="font-semibold">{d} ц өмнө</b> ({at(hs[0])})</span>
+      : <span>{name}: {-d} ц хожуу</span>;
   };
-  const when = H <= now ? `${at(H)}-д эхэлсэн` : `${at(H)}-д эхэлнэ (одоогоос ${Math.round(H - now)} цагийн дараа)`;
   return (
-    <div className="mt-2 flex items-start gap-2 rounded-lg bg-badbg px-3 py-2 text-[13px]">
-      <Flag className="mt-0.5" />
-      <div><b className="font-semibold">Бодит сепсис {when}.</b> {lead(ml, "ML")} · {lead(nw, "NEWS2 (дунд/өндөр)")}</div>
+    <div className={cn(box, "bg-badbg")}>
+      <span className="inline-flex items-center gap-1.5 font-semibold text-bad">
+        <Flag />Сепсис {at(H)}{H > now ? ` (${Math.round(H - now)} ц дараа)` : ""}
+      </span>
+      {lead(ml, "ML")}
+      {lead(nw, "NEWS2 дунд+")}
+    </div>
+  );
+}
+
+function Kpi({ cap, value, tone, foot }: { cap: string; value: React.ReactNode; tone: "bad" | "warn" | "ok" | "none"; foot: React.ReactNode }) {
+  return (
+    <div className={cn("min-w-[136px] rounded-lg bg-sf2 px-4 py-3 ring-1 ring-line ring-inset", tone === "bad" && "bg-badbg ring-bad/30", tone === "warn" && "bg-warnbg ring-warn/30")}>
+      <div className="cap">{cap}</div>
+      <div className={cn("num mt-0.5 text-[40px] leading-none tracking-tight", toneText[tone])}>{value}</div>
+      <div className="mt-1.5 flex items-center gap-1 text-xs text-mut [&_svg.lucide]:size-3.5">{foot}</div>
     </div>
   );
 }
 
 function Hero({ full, p, pid, s, prev, thr }: { full: PD; p: Partial<PatientRow>; pid: string; s: Score | undefined; prev: Score | undefined; thr: number }) {
-  const { rp, simStatus, cloud, deselect, soon } = useDash();
+  const { rp, setRp, simStatus, cloud, deselect, soon } = useDash();
   const [ask, setAsk] = useState(false);
   const dl = s && prev ? (s.risk - prev.risk) * 100 : null;
   const lv = s ? LVL[s.level] : null;
   const rc = riskCls(s?.risk, thr);
   const ward = p.mode === "ward";
+  const st = s ? status({ score: s } as PatientRow, thr) : null;
   async function discharge() {
     const ok = await sim.discharge(pid).catch(() => false);
     toast(ok ? "Гаргалаа" : "Гаргаж чадсангүй");
@@ -79,34 +96,48 @@ function Hero({ full, p, pid, s, prev, thr }: { full: PD; p: Partial<PatientRow>
     soon(800);
   }
   return (
-    <Card className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 px-[18px] py-4 max-[760px]:grid-cols-1">
-      <div>
-        <h1 className="m-0 font-display text-2xl font-bold">
-          {p.bed || ""} <span className="src text-sm font-medium">{pid}</span>
-        </h1>
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <span className={chip}>{ward ? <ClipboardPen /> : <Monitor />}{ward ? "Энгийн тасаг · 2 цаг тутам" : "ЭМТ · монитор"}</span>
+    <Card className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5 p-5 max-[760px]:grid-cols-1">
+      <div className="grid gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <h1 className="m-0 font-display text-[28px] font-bold leading-none tracking-tight">{p.bed || ""}</h1>
+          <span className="text-sm font-medium text-mut">{pid}</span>
+          {st && <StatusPill st={st} className="self-center" />}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className={chip}>{ward ? <ClipboardPen /> : <Monitor />}{ward ? "Тасаг · 2 ц тутам" : "ЭМТ · монитор"}</span>
           {p.age != null && <span className={chip}><User />{Math.round(p.age)} нас{p.gender != null ? ", " + sexTxt(p.gender) : ""}</span>}
-          {ward && p.next_due && <span className={chip}><Clock />Дараагийн хэмжилт {hm(new Date(p.next_due))}</span>}
-          <ReplayToggle full={full} pid={pid} />
+          {ward && p.next_due && <span className={chip}><Clock />Хэмжилт {hm(new Date(p.next_due))}</span>}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <Button
+            size="sm"
+            onClick={() => {
+              if (rp) return setRp(null);
+              if (!full.scores.length) return void toast("Түүх хараахан алга");
+              const [lo, hi] = rpRange(full);
+              setRp({ pid, h: Math.max(lo, hi - 24), playing: false, speed: 2 });
+            }}
+          >
+            <History />{rp ? "Түүхийг хаах" : "Түүх"}
+          </Button>
           {simStatus?.enabled && !cloud && !rp && (
-            <Button size="sm" onClick={() => setAsk(true)}><LogOut />Гаргах</Button>
+            <Button size="sm" variant="ghost" className="text-mut hover:text-ink" onClick={() => setAsk(true)}><LogOut />Гаргах</Button>
           )}
         </div>
       </div>
       <div className="flex flex-wrap gap-2.5">
-        <div className={cn("min-w-[132px] rounded-[10px] border border-line bg-sf2 px-3.5 py-2.5", rc === "bad" && "border-transparent bg-badbg", rc === "warn" && "border-transparent bg-warnbg")}>
-          <div className="text-xs text-mut">Сепсисийн эрсдэл (ML)</div>
-          <div className={cn("num text-[38px] leading-[1.05]", toneText[rc])}>{pct(s?.risk)}</div>
-          <div className="flex items-center gap-1 text-xs text-mut">
-            {dl == null ? "босго " + pct(thr) : <>{dl >= 0 ? <TrendingUp /> : <TrendingDown />}{dl >= 0 ? "+" : ""}{dl.toFixed(1)} пункт / 6ц</>}
-          </div>
-        </div>
-        <div className={cn("min-w-[132px] rounded-[10px] border border-line bg-sf2 px-3.5 py-2.5", lv?.[1] === "bad" && "border-transparent bg-badbg", lv?.[1] === "warn" && "border-transparent bg-warnbg")}>
-          <div className="text-xs text-mut">NEWS2</div>
-          <div className={cn("num text-[38px] leading-[1.05]", toneText[lv ? lv[1] : "none"])}>{s ? s.news2 : "–"}</div>
-          <div className="text-xs text-mut">{s ? (s.level === "none" ? "Эрсдэлгүй" : lv![0] + " эрсдэл") : ""}</div>
-        </div>
+        <Kpi
+          cap="Эрсдэл · ML"
+          value={pct(s?.risk)}
+          tone={rc}
+          foot={dl == null ? <>босго {pct(thr)}</> : <>{dl >= 0 ? <TrendingUp /> : <TrendingDown />}{dl >= 0 ? "+" : ""}{dl.toFixed(1)} / 6ц</>}
+        />
+        <Kpi
+          cap="NEWS2"
+          value={s ? s.news2 : "–"}
+          tone={lv ? (lv[1] === "ok" ? "none" : lv[1]) : "none"}
+          foot={s ? (s.level === "none" ? "Эрсдэлгүй" : lv![0] + " эрсдэл") : ""}
+        />
       </div>
       <AlertDialog open={ask} onOpenChange={setAsk}>
         <AlertDialogContent>
@@ -122,20 +153,22 @@ function Hero({ full, p, pid, s, prev, thr }: { full: PD; p: Partial<PatientRow>
   );
 }
 
-function ReplayToggle({ full, pid }: { full: PD; pid: string }) {
-  const { rp, setRp } = useDash();
+function RiskInfo() {
   return (
-    <Button
-      size="sm"
-      onClick={() => {
-        if (rp) return setRp(null);
-        if (!full.scores.length) return void toast("Түүх хараахан алга");
-        const [lo, hi] = rpRange(full);
-        setRp({ pid, h: Math.max(lo, hi - 24), playing: false, speed: 2 });
-      }}
-    >
-      <History />{rp ? "Түүхийг хаах" : "Түүх"}
-    </Button>
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label="Тайлбар" className="grid size-6 cursor-pointer place-items-center rounded-md text-mut hover:bg-sf2 hover:text-ink [&_svg.lucide]:size-4">
+          <Info />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent>
+        <ul className="m-0 grid list-none gap-1.5 p-0">
+          <li><b className="font-semibold">Оноо</b>: дараагийн 6 цагт сепсисийн шалгуур хангагдах магадлал (LightGBM).</li>
+          <li><b className="font-semibold">Тасархай шугам</b>: 6 цагийн таамаг, сүүдэр нь 80% хүрээ. Зөвхөн график.</li>
+          <li><b className="font-semibold">Шалгалт</b>: сургалтад ороогүй эмнэлэгт AUROC 0.787. Калибровкгүй.</li>
+        </ul>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -152,9 +185,9 @@ export function PatientDetail() {
 
   if (!sel || !full)
     return (
-      <main className="grid gap-3.5">
+      <main className="grid gap-4">
         <Card>
-          {!sel && tabEmpty ? <Empty>Энэ хэсэгт өвчтөн алга.</Empty> : <Empty icon={<MousePointerClick />}>Зүүн талаас өвчтөн сонгоно уу.</Empty>}
+          {!sel && tabEmpty ? <Empty>Өвчтөн алга</Empty> : <Empty icon={<MousePointerClick />}>Өвчтөн сонгоно уу</Empty>}
         </Card>
       </main>
     );
@@ -179,18 +212,20 @@ export function PatientDetail() {
   const mx = Math.max(1e-9, ...(s?.drivers || []).map((d) => Math.abs(d.shap)));
 
   return (
-    <main className="grid gap-3.5">
+    <main className="grid gap-4">
       <ReplayBar full={full} />
       <Hero full={full} p={p} pid={pid} s={s} prev={prev} thr={S.threshold} />
 
-      <Card className="px-3.5 py-3">
-        <div className="mb-2 flex flex-wrap items-center gap-2.5">
-          <h3 className={h3}><Activity />Эрсдэлийн чиг (ML)</h3>
-          <span className="src">сүүлийн 6 цаг · дараагийн 6 цаг</span>
+      <Card className="p-4">
+        <SectionHead
+          icon={<Activity />}
+          title={<>Эрсдэлийн чиг <RiskInfo /></>}
+          meta="±6 цаг"
+        >
           {D.truth && (
             <label
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-bad px-2.5 py-0.5 text-xs font-semibold text-bad"
-              title="Зөвхөн демо: PhysioNet-ийн бодит Sepsis-3 эхлэл. Загварт харагддаггүй."
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-bad/60 px-2.5 py-0.5 text-xs font-semibold text-bad"
+              title="Демо: PhysioNet-ийн Sepsis-3 эхлэл"
             >
               <input
                 type="checkbox"
@@ -206,64 +241,53 @@ export function PatientDetail() {
           )}
           <span className={legend}>
             <span><i className="sw" style={{ background: "var(--acc)" }} />эрсдэл</span>
-            <span><i className="sw d" />дохионы босго</span>
+            <span><i className="sw d" />босго</span>
             <span><i className="sw c" />ML дохио</span>
             <span><i className="sw" style={{ background: "none", borderTop: "2px dashed var(--acc)", height: 0 }} />таамаг</span>
-            <span><i className="sw f" />80% хүрээ</span>
+            <span><i className="sw f" />80%</span>
           </span>
-        </div>
+        </SectionHead>
         <div className="relative h-80">
           <RiskChart scores={D.scores} t0={t0} nowH={nowH} replay={replay} truth={truthH} mlHours={mlHours} thr={S.threshold} fc={fc} />
         </div>
         {truthOn && <TruthBox D={D} now={nowH} />}
-        <div className="mt-2 flex items-start gap-1.5 text-xs text-mut">
-          <Info className="mt-px" />
-          <span>
-            Одоогийн оноо = <b>дараагийн 6 цагт</b> сепсисийн шалгуур хангагдах магадлал. Тасархай шугам, сүүдэр: тусдаа ML загварын дараагийн 6 цагийн таамаг ба 80% хүрээ. B эмнэлгийн 10,000 өвчтөн дээр "одоогийн түвшиндээ үлдэнэ" гэснээс 7–18% нарийн, эрсдэл мэдэгдэхүйц өөрчлөгдөхөд чиглэлийг 64–72% зөв таасан. Зөвхөн график, дохионд ашиглагддаггүй. LightGBM; хэвтсэн хугацааг (ICULOS) өгөгдлийн артефакт тул тооцдоггүй. Сургалтад ороогүй эмнэлэг дээр AUROC 0.787 (артефактгүй цаг дээр 0.760). Оноо калибровкгүй, онош биш.
-          </span>
-        </div>
       </Card>
 
-      <Card className="px-3.5 py-3">
-        <div className="mb-2 flex flex-wrap items-center gap-2.5">
-          <h3 className={h3}><Gauge />NEWS2 оноо</h3>
-          <span className="src">эмнэлгийн хүснэгтийн дүрмээр</span>
+      <Card className="p-4">
+        <SectionHead icon={<Gauge />} title="NEWS2">
           <span className={legend}>
             <span><i className="sw" style={{ background: "var(--ok)" }} />0–4</span>
-            <span><i className="sw" style={{ background: "var(--warn)" }} />5–6 / нэг үзүүлэлт 3</span>
+            <span><i className="sw" style={{ background: "var(--warn)" }} />5–6 · ганц 3</span>
             <span><i className="sw" style={{ background: "var(--bad)" }} />≥7</span>
             {ward && <span><i className="sw d" style={{ borderColor: "var(--acc)" }} />дараагийн хэмжилт</span>}
           </span>
-        </div>
-        <div className="relative h-[210px]">
+        </SectionHead>
+        <div className="relative h-[200px]">
           <NewsChart scores={D.scores} t0={t0} nowH={nowH} replay={replay} truth={truthH} due={dueH} ward={ward} />
         </div>
       </Card>
 
-      <Card className="px-3.5 py-3">
-        <div className="leading-relaxed"><TemplateText s={s} thr={S.threshold} /></div>
-        {replay
-          ? <div className="src mt-2">Түүхийн горим: тэр цагийн оноо, хэмжилтийг харуулж байна. GenAI тайлбар шууд горимд гарна.</div>
-          : <GenAiBox pid={pid} s={s} firstTs={D.first_ts} />}
-      </Card>
-
-      {!cloud && !replay && <Card className="px-3.5 py-3"><IsbarCard pid={pid} /></Card>}
-
       <VitalTiles D={D} maxH={maxH} ward={ward} parts={s?.news?.parts || {}} />
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-3.5">
-        <Card className="px-3.5 py-3">
-          <h3 className="m-0 mb-2.5 text-[13px] font-semibold">
-            Эрсдэлд нөлөөлж буй шинж (SHAP) · <span className="text-ok">← бууруулсан</span> | <span className="text-bad">өсгөсөн →</span>
-          </h3>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] items-start gap-4">
+        <Card className="p-4">
+          <SectionHead icon={<Sparkles />} title="Тайлбар" />
+          {replay
+            ? <div className="rounded-lg bg-sf2 px-3 py-2.5 text-[13px] text-mut">GenAI тайлбар зөвхөн шууд горимд.</div>
+            : <GenAiBox pid={pid} s={s} firstTs={D.first_ts} />}
+          <div className="mt-4 mb-2 flex items-center gap-2 text-xs text-mut">
+            <span className="cap">Нөлөөлсөн шинж</span>
+            <span className="ml-auto"><span className="text-ok">← бууруулсан</span> · <span className="text-bad">өсгөсөн →</span></span>
+          </div>
           <ul className="m-0 grid list-none gap-2 p-0">
             {(s?.drivers || []).map((d) => {
               const w = Math.max(4, (Math.abs(d.shap) / mx) * 50);
               return (
-                <li key={d.feature} className="grid grid-cols-[minmax(0,1fr)_150px] items-center gap-2.5">
-                  <span className="text-[13px]">{label(d.feature)}<small className="block text-xs text-mut">утга: {d.value == null ? "хэмжээгүй" : String(d.value)}</small></span>
-                  <span className="relative h-2.5 bg-[linear-gradient(var(--line),var(--line))] bg-[length:1px_100%] bg-center bg-no-repeat">
-                    <i className={cn("absolute top-0 h-2.5 rounded-[3px]", d.shap > 0 ? "left-1/2 bg-bad" : "right-1/2 bg-ok")} style={{ width: `${w}%` }} />
+                <li key={d.feature} className="grid grid-cols-[minmax(0,1fr)_140px] items-center gap-3">
+                  <span className="text-[13px] leading-tight">{label(d.feature)}<small className="block text-[11px] text-mut">{d.value == null ? "хэмжээгүй" : String(d.value)}</small></span>
+                  <span className="relative h-2 rounded-full bg-sf2">
+                    <span className="absolute inset-y-[-3px] left-1/2 w-px bg-line" />
+                    <i className={cn("absolute top-0 h-2 rounded-full", d.shap > 0 ? "left-1/2 bg-bad" : "right-1/2 bg-ok")} style={{ width: `${w}%` }} />
                   </span>
                 </li>
               );
@@ -271,16 +295,14 @@ export function PatientDetail() {
           </ul>
         </Card>
         <Card>
-          <CardHeader><History /><CardTitle>Энэ өвчтөний дохио</CardTitle></CardHeader>
+          <CardHeader><History className="text-mut" /><CardTitle>Энэ өвчтөний дохио</CardTitle></CardHeader>
           {D.alerts.length ? [...D.alerts].reverse().slice(0, 30).map((a) => (
-            <AlertItem key={a.id} a={a}>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-mut">
-                <span>{fmt(a.ts)}</span><span>{a.status === "open" ? "нээлттэй" : "танилцсан"}</span>
-              </div>
-            </AlertItem>
-          )) : <Empty icon={<BellOff />}>Дохио гараагүй</Empty>}
+            <AlertItem key={a.id} a={a} meta={<span>{a.status === "open" ? "нээлттэй" : "танилцсан"}</span>} />
+          )) : <Empty icon={<BellOff />}>Дохио алга</Empty>}
         </Card>
       </div>
+
+      {!cloud && !replay && <Card className="p-4"><IsbarCard pid={pid} /></Card>}
     </main>
   );
 }

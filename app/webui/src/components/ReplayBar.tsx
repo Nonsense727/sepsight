@@ -45,9 +45,9 @@ export function ReplayBar({ full }: { full: PatientDetail | undefined }) {
   const setH = (h: number) => setRp((r) => r && { ...r, h: Math.max(lo, Math.min(hi, h)) });
 
   return (
-    <Card className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 border-warn bg-warnbg px-3.5 py-3">
+    <Card className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2.5 border-warn/50 bg-warnbg px-4 py-3">
       <div className="flex items-center gap-2 font-semibold">
-        <History />Түүх <b className="num font-display text-lg">{at(rp.h)}</b>
+        <History className="text-warn" />Түүх <b className="num font-display text-lg">{at(rp.h)}</b>
         <span className="src font-normal">{rp.h - lo} / {hi - lo} цаг</span>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">

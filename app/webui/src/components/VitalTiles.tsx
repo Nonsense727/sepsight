@@ -13,10 +13,10 @@ type Vt = [key: string, name: string, unit: string, colVar: string, icon: typeof
 const VT: Vt[] = [
   ["Resp", "Амьсгал", "/мин", "--rr", Wind, "Resp", [12, 20], "хэвийн 12–20"],
   ["O2Sat", "SpO2", "%", "--spo2", Droplets, "O2Sat", [96, 100], "хэвийн ≥96"],
-  ["BP", "Даралт", "мм МУБ", "--bp", Activity, "SBP", [111, 140], "сист. хэвийн 111–219"],
+  ["BP", "Даралт", "мм МУБ", "--bp", Activity, "SBP", [111, 140], "сист. 111–219"],
   ["HR", "Пульс", "/мин", "--hr", HeartPulse, "HR", [51, 90], "хэвийн 51–90"],
   ["Temp", "Хэм", "°C", "--temp", Thermometer, "Temp", [36.1, 38], "хэвийн 36.1–38.0"],
-  ["Lactate", "Лактат", "ммоль/л", "--lab", FlaskConical, null, [0.5, 2], "лаб · хэвийн <2"],
+  ["Lactate", "Лактат", "ммоль/л", "--lab", FlaskConical, null, [0.5, 2], "хэвийн <2"],
 ];
 
 /** Last hour with a value strictly before `beforeH`. */
@@ -51,8 +51,8 @@ export function VitalTiles({ D, maxH, ward, parts }: { D: PatientDetail; maxH: n
           const late = ward && k !== "Lactate" && ago != null && ago > 2;
           const sc = part ? parts[part] : undefined;
           return (
-            <div key={k} className={cn("grid gap-1 rounded-xl border border-line bg-sf px-3.5 py-3", sc != null && sc >= 3 && "border-bad bg-badbg")}>
-              <div className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: `var(${col})` }}>
+            <div key={k} className={cn("grid gap-1.5 rounded-xl border border-line bg-sf px-4 py-3.5 shadow-[0_1px_2px_rgb(16_24_40/0.04)]", sc != null && sc >= 3 && "border-bad/60 bg-badbg")}>
+              <div className="flex items-center gap-1.5 text-[13px] font-semibold [&_svg.lucide]:size-4" style={{ color: `var(${col})` }}>
                 <Icon />{name}<span className="flex-1" />
                 {sc != null && (
                   <Badge variant={sc >= 3 ? "bad" : sc >= 1 ? "warn" : "ok"} title="NEWS2 дэд оноо">
@@ -61,31 +61,31 @@ export function VitalTiles({ D, maxH, ward, parts }: { D: PatientDetail; maxH: n
                 )}
               </div>
               <div className="flex flex-wrap items-baseline gap-1.5">
-                <span className="num text-[34px] leading-[1.05]" style={{ color: `var(${col})` }}>{val ?? "–"}</span>
+                <span className="num text-[34px] leading-none tracking-tight" style={{ color: `var(${col})` }}>{val ?? "–"}</span>
                 <span className="text-[13px] text-mut">{val != null ? unit : "хэмжээгүй"}</span>
                 {dv != null && Math.abs(dv) >= 0.05 && (
-                  <span className="ml-auto inline-flex items-center gap-0.5 text-xs text-mut">
+                  <span className="ml-auto inline-flex items-center gap-0.5 text-xs tabular-nums text-mut [&_svg.lucide]:size-3.5">
                     {dv > 0 ? <ArrowUpRight /> : <ArrowDownRight />}
                     {dv > 0 ? "+" : ""}{dec ? dv.toFixed(1) : Math.round(dv)}
                   </span>
                 )}
               </div>
               <VitalSpark src={src} hours={H} band={band} color={css(col)} />
-              <div className="flex justify-between gap-2 text-xs text-mut">
+              <div className="flex justify-between gap-2 text-[11px] text-mut">
                 <span>{norm}</span>
-                <span className={cn("inline-flex items-center gap-1", late && "font-semibold text-bad")}>
-                  {ago == null ? "" : late ? <><ClockAlert />{ago} ц хоцорсон</> : ago === 0 ? "энэ цагт" : ago + " цагийн өмнө"}
+                <span className={cn("inline-flex items-center gap-1 [&_svg.lucide]:size-3.5", late && "font-semibold text-bad")}>
+                  {ago == null ? "" : late ? <><ClockAlert />{ago} ц хоцорсон</> : ago === 0 ? "энэ цагт" : ago + " ц өмнө"}
                 </span>
               </div>
             </div>
           );
         })}
       </section>
-      <div className="mt-0.5 flex flex-wrap gap-2">
-        <span className="inline-flex items-center gap-1 rounded-md bg-sf2 px-2 py-0.5 text-xs text-mut">
+      <div className="-mt-1 flex flex-wrap gap-2">
+        <span className="inline-flex items-center gap-1 rounded-md bg-sf px-2 py-1 text-xs text-mut ring-1 ring-line ring-inset [&_svg.lucide]:size-3.5">
           <Brain />Ухаан: {avpu == null ? "оруулаагүй" : avpu === 0 ? "ухаантай (A)" : "өөрчлөгдсөн"}
         </span>
-        <span className="inline-flex items-center gap-1 rounded-md bg-sf2 px-2 py-0.5 text-xs text-mut">
+        <span className="inline-flex items-center gap-1 rounded-md bg-sf px-2 py-1 text-xs text-mut ring-1 ring-line ring-inset [&_svg.lucide]:size-3.5">
           <Wind />Нэмэлт O2: {o2 == null ? "оруулаагүй" : o2 ? "авч байна (+2)" : "үгүй"}
         </span>
       </div>

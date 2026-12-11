@@ -47,9 +47,9 @@ export function VitalSpark({ src, hours, band, color }: { src: Record<string, nu
   const line = pts.map(([h, v]) => `${X(h).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
   return (
     <svg className="block h-auto w-full" viewBox={`0 0 ${W} ${Hh}`} aria-hidden="true">
-      <rect x="0" y={Y(band[1]).toFixed(1)} width={W} height={(Y(band[0]) - Y(band[1])).toFixed(1)} fill={css("--okbg")} />
-      <polyline points={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" />
-      {pts.length <= 40 && pts.map(([h, v]) => <circle key={h} cx={X(h).toFixed(1)} cy={Y(v).toFixed(1)} r="2.6" fill={color} />)}
+      <rect x="0" y={Y(band[1]).toFixed(1)} width={W} height={(Y(band[0]) - Y(band[1])).toFixed(1)} fill={css("--ok")} fillOpacity={0.09} />
+      <polyline points={line} fill="none" stroke={color} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+      {pts.length <= 40 && pts.map(([h, v]) => <circle key={h} cx={X(h).toFixed(1)} cy={Y(v).toFixed(1)} r="2.2" fill={color} />)}
     </svg>
   );
 }

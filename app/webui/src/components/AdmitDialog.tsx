@@ -94,14 +94,12 @@ export function AdmitDialog({ open, onOpenChange }: { open: boolean; onOpenChang
         <div className="flex items-start gap-2.5">
           <div className="flex-1">
             <DialogTitle>Өвчтөн хүлээн авах</DialogTitle>
-            <DialogDescription>
-              Симулятор: PhysioNet 2019, B эмнэлгийн нэргүй бичлэгүүд (сургалтад ороогүй). Бодит эмнэлэгт ЭМТ-ийн өвчтөн мониторын ADT мессежээр автоматаар орж ирнэ, тасагт сувилагч бүртгэнэ.
-            </DialogDescription>
+            <DialogDescription>Симулятор · PhysioNet 2019, B эмнэлэг</DialogDescription>
           </div>
           <DialogClose asChild><Button size="sm"><X />Хаах</Button></DialogClose>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]">
-          Хаана хүлээн авах:
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[13px] text-mut">
+          Хаана:
           {(Object.keys(UN) as Unit[]).map((k) => {
             const free = (units[k]?.beds || 0) - (units[k]?.used || 0);
             return (
@@ -115,7 +113,7 @@ export function AdmitDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                   unit === k && "border-acc bg-accbg text-ink",
                 )}
               >
-                {k === "icu" ? <Monitor /> : <ClipboardPen />}{UN[k]} <span className="rounded-full bg-sf px-1.5 py-px text-[11px] text-mut">сул {free}/{units[k]?.beds || 0}</span>
+                {k === "icu" ? <Monitor /> : <ClipboardPen />}{UN[k]} <span className="rounded-full bg-sf px-1.5 py-px text-[11px] tabular-nums text-mut">сул {free}/{units[k]?.beds || 0}</span>
               </button>
             );
           })}
@@ -157,7 +155,7 @@ export function AdmitDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                   </TableCell>
                 </TableRow>
               )) : (
-                <TableRow><TableCell colSpan={7} className="py-7 text-center text-mut">{r ? "Шүүлтүүрт тохирох өвчтөн алга" : ""}</TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className="py-7 text-center text-mut">{r ? "Тохирох бичлэг алга" : ""}</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
@@ -169,9 +167,7 @@ export function AdmitDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             <Button size="sm" disabled={!r || b >= r.total} onClick={() => setPage((p) => p + 1)}>Дараах<ChevronRight /></Button>
           </span>
         </div>
-        <div className="src mt-1.5">
-          "Сепсис (демо)" багана зөвхөн демод зориулсан: бодит эмнэлэгт урьдчилан мэдэгдэхгүй. Нэг оронд нэг өвчтөн; бичлэг дуусахад өвчтөн гарч ор суллагдана.
-        </div>
+        <div className="src mt-1.5">«Сепсис» багана зөвхөн демод.</div>
       </DialogContent>
     </Dialog>
   );

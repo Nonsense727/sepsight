@@ -17,24 +17,27 @@ import { DashProvider, useDash } from "@/state";
 function TopBar({ onEntry, onHand }: { onEntry: () => void; onHand: () => void }) {
   const { S, conn, cloud } = useDash();
   return (
-    <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-[22px] gap-y-2 bg-top px-[18px] py-2.5 text-[#e8ebee]">
-      <span className="flex items-center gap-2.5 font-display text-[17px] font-bold tracking-[.2px]">
-        <HeartPulse className="!size-[22px] text-[#ff5c50]" />SepSight
-      </span>
-      <span className="text-xs text-[#9aa4ae]">
-        {cloud ? <>Үүлэн харагдац <span className="rounded-md border border-[#39424b] px-2 py-[3px] text-xs text-[#c3cad3]">зөвхөн унших</span></> : "Сепсисийн эрт сэрэмжлүүлэг · сувилагчийн самбар"}
-      </span>
-      <span className="flex-1" />
-      <span className="inline-flex items-center gap-1.5 text-xs text-[#9aa4ae]" role="status">
-        <span className={cn("size-2 rounded-full bg-[#6b7580]", conn && "bg-[#4cc38a] shadow-[0_0_0_3px_#4cc38a33]")} />
-        {conn == null ? "холбогдож байна" : conn ? (cloud ? "үүлтэй шууд холбогдсон" : "шууд холбогдсон") : "холболт тасарсан, дахин оролдож байна"}
-      </span>
-      <span className="grid text-right leading-[1.1]">
-        <span className="text-xs text-[#9aa4ae]">Симуляцийн цаг</span>
-        <b className="num text-xl">{fmt(S.clock)}</b>
-      </span>
-      {!cloud && <Button variant="top" onClick={onHand}><ClipboardList />Ээлж хүлээлцэх</Button>}
-      {!cloud && <Button variant="topPrimary" onClick={onEntry}><ClipboardPlus />Хэмжилт оруулах</Button>}
+    <header className="sticky top-0 z-10 border-b border-line bg-sf/85 backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1680px] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
+        <span className="flex items-center gap-2 font-display text-[17px] font-bold tracking-tight">
+          <span className="grid size-7 place-items-center rounded-lg bg-badbg text-bad"><HeartPulse className="!size-4" /></span>
+          SepSight
+        </span>
+        <span className="text-[13px] text-mut max-[560px]:hidden">
+          {cloud ? <span className="inline-flex items-center gap-2">Үүлэн харагдац <span className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-line ring-inset">зөвхөн унших</span></span> : "Сувилагчийн самбар"}
+        </span>
+        <span className="flex-1" />
+        <span className="inline-flex items-center gap-1.5 text-xs text-mut" role="status">
+          <span className={cn("size-2 rounded-full bg-mut/60", conn && "bg-ok ring-3 ring-ok/25")} />
+          {conn == null ? "холбогдож байна" : conn ? (cloud ? "үүл · шууд" : "шууд") : "холболт тасарсан"}
+        </span>
+        <span className="grid text-right leading-tight">
+          <span className="cap">Симуляцийн цаг</span>
+          <b className="num text-lg">{fmt(S.clock)}</b>
+        </span>
+        {!cloud && <Button size="sm" className="min-h-9" onClick={onHand}><ClipboardList />Ээлж хүлээлцэх</Button>}
+        {!cloud && <Button size="sm" variant="default" className="min-h-9" onClick={onEntry}><ClipboardPlus />Хэмжилт оруулах</Button>}
+      </div>
     </header>
   );
 }
@@ -48,15 +51,15 @@ function Dashboard({ error }: { error?: string | null }) {
     <>
       <TopBar
         onHand={() => setHand(true)}
-        onEntry={() => (S.patients.length ? setEntry(true) : toast("Эхлээд өвчтөн бүртгэгдсэн байх хэрэгтэй"))}
+        onEntry={() => (S.patients.length ? setEntry(true) : toast("Өвчтөн алга"))}
       />
-      <div className="mx-auto grid max-w-[1680px] grid-cols-[minmax(0,340px)_minmax(0,1fr)_minmax(0,300px)] items-start gap-3.5 p-3.5 max-[1180px]:grid-cols-[minmax(0,320px)_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-[1680px] grid-cols-[minmax(0,340px)_minmax(0,1fr)_minmax(0,310px)] items-start gap-4 p-4 max-[1180px]:grid-cols-[minmax(0,320px)_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)]">
         <BedBoard onAdmit={() => setAdmit(true)} error={error} />
         {error ? <main /> : <PatientDetail />}
         <AlertsFeed />
       </div>
-      <footer className="px-[18px] pb-6 pt-1.5 text-center text-xs text-mut">
-        Шийдвэр гаргахад туслах хэрэгсэл: онош тавихгүй, эмчилгээ зааж өгөхгүй. Өгөгдөл: PhysioNet/CinC 2019, B эмнэлэг (сургалтад ороогүй), CC BY 4.0. Загвар: LightGBM ×2, Cap48 · Icon: Lucide (ISC).
+      <footer className="px-4 pb-6 pt-2 text-center text-[11px] text-mut">
+        Шийдвэр дэмжих хэрэгсэл, онош биш · Өгөгдөл: PhysioNet/CinC 2019 (CC BY 4.0)
       </footer>
       {!cloud && <EntryDialog open={entry} onOpenChange={setEntry} />}
       {!cloud && <AdmitDialog open={admit} onOpenChange={setAdmit} />}

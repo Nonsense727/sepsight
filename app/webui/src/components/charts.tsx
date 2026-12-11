@@ -27,44 +27,61 @@ declare module "chart.js" {
   }
 }
 
+/** css() colour with alpha (css() returns "rgb(r, g, b)"). */
+const alpha = (c: string, a: number) => {
+  const [r, g, b] = c.match(/[\d.]+/g) ?? ["0", "0", "0"];
+  return `rgba(${r}, ${g}, ${b}, ${a})`;
+};
+const FONT = "Inter,system-ui,sans-serif";
+
+/** Small filled label: white text on a coloured pill. */
+function pill(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, bg: string, align: "left" | "right") {
+  ctx.font = `600 11px ${FONT}`;
+  const w = ctx.measureText(text).width + 10;
+  const x0 = align === "right" ? x - w : x;
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(x0, y, w, 18, 4);
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x0 + 5, y + 9.5);
+}
+
 const ZONE: Plugin<"line" | "bar", ZoneOpts> = {
   id: "zone",
   afterDatasetsDraw(c, _a, o) {
     const { ctx, chartArea: a, scales: { x, y } } = c;
     ctx.save();
-    ctx.font = "12px Inter,sans-serif";
+    if (o.thr != null) {
+      const ty = y.getPixelForValue(o.thr);
+      ctx.strokeStyle = css("--bad");
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(a.left, ty);
+      ctx.lineTo(a.right, ty);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = `600 11px ${FONT}`;
+      ctx.fillStyle = css("--bad");
+      ctx.textAlign = "right";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(`босго ${o.thr.toFixed(1)}%`, a.right - 4, ty - 4);
+    }
     if (o.truth != null && o.truth >= x.min && o.truth <= x.max) {
       const tx = x.getPixelForValue(o.truth);
-      const right = tx > a.right - 120;
-      ctx.strokeStyle = css("--bad");
-      ctx.lineWidth = 2.5;
+      const bad = css("--bad");
+      ctx.strokeStyle = bad;
+      ctx.lineWidth = 2;
       ctx.setLineDash([]);
       ctx.beginPath();
       ctx.moveTo(tx, a.top);
       ctx.lineTo(tx, a.bottom);
       ctx.stroke();
-      ctx.fillStyle = css("--bad");
-      ctx.font = "600 12px Inter,sans-serif";
-      ctx.textAlign = right ? "right" : "left";
-      ctx.textBaseline = "bottom";
-      ctx.fillText("Сепсис (бодит)", tx + (right ? -5 : 5), a.bottom - 6);
-      ctx.textAlign = "left";
-      ctx.font = "12px Inter,sans-serif";
-    }
-    if (o.thr != null) {
-      const ty = y.getPixelForValue(o.thr);
-      ctx.strokeStyle = css("--bad");
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.moveTo(a.left, ty);
-      ctx.lineTo(a.right, ty);
-      ctx.stroke();
-      ctx.fillStyle = css("--bad");
-      ctx.textAlign = "right";
-      ctx.textBaseline = "bottom";
-      ctx.fillText(`босго ${o.thr.toFixed(1)}%`, a.right - 6, ty - 3);
-      ctx.textAlign = "left";
+      const right = tx > a.right - 110;
+      pill(ctx, "Сепсис (бодит)", right ? tx - 4 : tx + 4, a.bottom - 24, bad, right ? "right" : "left");
     }
     ctx.restore();
   },
@@ -73,36 +90,38 @@ const ZONE: Plugin<"line" | "bar", ZoneOpts> = {
     const now = (c.options.scales!.x!.min as number) + 6;
     const n = x.getPixelForValue(now);
     ctx.save();
-    ctx.fillStyle = css("--accbg");
-    ctx.globalAlpha = 0.55;
+    // the next 6 h: a quiet tinted zone
+    ctx.fillStyle = alpha(css("--acc"), 0.06);
     ctx.fillRect(n, a.top, a.right - n, a.bottom - a.top);
-    ctx.globalAlpha = 1;
-    ctx.font = "12px Inter,sans-serif";
+    ctx.font = `500 11px ${FONT}`;
     ctx.fillStyle = css("--mut");
+    ctx.textAlign = "left";
     ctx.textBaseline = "top";
     if (o.label) ctx.fillText(o.label, n + 8, a.top + 6);
     if (o.due != null && o.due > x.min && o.due < x.max) {
       const dx = x.getPixelForValue(o.due);
       ctx.strokeStyle = css("--acc");
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(dx, a.top);
       ctx.lineTo(dx, a.bottom);
       ctx.stroke();
+      ctx.setLineDash([]);
       ctx.fillStyle = css("--acc");
+      ctx.font = `600 11px ${FONT}`;
       ctx.textBaseline = "bottom";
       ctx.fillText(hm(new Date(o.t0 + o.due * 3600e3)), dx + 4, a.bottom - 4);
     }
-    ctx.setLineDash([]);
-    ctx.strokeStyle = css("--ink");
-    ctx.lineWidth = 1.5;
+    // "now"
+    ctx.strokeStyle = alpha(css("--ink"), 0.55);
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(n, a.top);
     ctx.lineTo(n, a.bottom);
     ctx.stroke();
     ctx.fillStyle = css("--ink");
-    ctx.font = "600 12px Inter,sans-serif";
+    ctx.font = `600 11px ${FONT}`;
     ctx.textAlign = "right";
     ctx.textBaseline = "top";
     ctx.fillText((o.now || "Одоо") + " " + hm(new Date(o.t0 + now * 3600e3)), n - 6, a.top + 6);
@@ -134,11 +153,16 @@ export function forecastPoints(s: Score | undefined, fc: Forecast | null | undef
 function xScale(nowH: number, tl: (h: number) => string) {
   return {
     type: "linear" as const, min: nowH - 6, max: nowH + 6,
-    ticks: { stepSize: 1, autoSkip: true, maxTicksLimit: 13, color: css("--mut"), callback: (v: string | number) => (Number.isInteger(v) ? tl(+v) : "") },
-    grid: { color: css("--line"), drawTicks: false },
+    ticks: { stepSize: 1, autoSkip: true, maxTicksLimit: 13, color: css("--mut"), font: { size: 11, family: FONT }, padding: 6, callback: (v: string | number) => (Number.isInteger(v) ? tl(+v) : "") },
+    grid: { display: false },
     border: { color: css("--line") },
   };
 }
+
+const tip = () => ({
+  backgroundColor: css("--sf"), borderColor: css("--line"), borderWidth: 1, titleColor: css("--ink"), bodyColor: css("--ink"),
+  titleFont: { size: 12, weight: 600, family: FONT }, bodyFont: { size: 12, family: FONT }, padding: 8, cornerRadius: 8, displayColors: false, caretSize: 0,
+});
 
 interface Common {
   scores: Score[];
@@ -153,25 +177,27 @@ export function RiskChart({ scores, t0, nowH, replay, truth, mlHours, thr, fc }:
   const win = scores.filter((x) => x.hour >= nowH - 7);
   const ymax = Math.min(100, Math.ceil(Math.max(thr * 250, ...win.map((x) => x.risk * 115), ...fc.map((f) => f.hi * 1.05)) / 5) * 5);
   const pt = (x: Score) => ({ x: x.hour, y: +(x.risk * 100).toFixed(2) });
+  const acc = css("--acc");
   const data = {
     datasets: [
-      { label: "risk", data: scores.map(pt), borderColor: css("--acc"), backgroundColor: css("--accbg"), fill: "origin", borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: css("--acc"), tension: 0.25 },
-      { label: "ml", type: "scatter", data: scores.filter((x) => mlHours.has(x.hour)).map(pt), pointRadius: 7, pointBackgroundColor: css("--bad"), pointBorderColor: css("--sf"), pointBorderWidth: 2 },
-      { label: "hi", data: fc.map((f) => ({ x: f.x, y: +f.hi.toFixed(2) })), borderWidth: 0, pointRadius: 0, fill: "+1", backgroundColor: css("--accbg"), tension: 0.3 },
+      { label: "risk", data: scores.map(pt), borderColor: acc, backgroundColor: alpha(acc, 0.1), fill: "origin", borderWidth: 2, pointRadius: 2.5, pointHoverRadius: 5, pointBackgroundColor: acc, pointBorderWidth: 0, tension: 0.3 },
+      { label: "ml", type: "scatter", data: scores.filter((x) => mlHours.has(x.hour)).map(pt), pointRadius: 6, pointHoverRadius: 7, pointBackgroundColor: css("--bad"), pointBorderColor: css("--sf"), pointBorderWidth: 2 },
+      { label: "hi", data: fc.map((f) => ({ x: f.x, y: +f.hi.toFixed(2) })), borderWidth: 0, pointRadius: 0, fill: "+1", backgroundColor: alpha(acc, 0.16), tension: 0.3 },
       { label: "lo", data: fc.map((f) => ({ x: f.x, y: +f.lo.toFixed(2) })), borderWidth: 0, pointRadius: 0, fill: false, tension: 0.3 },
-      { label: "fc", data: fc.map((f) => ({ x: f.x, y: +f.m.toFixed(2), lo: f.lo, hi: f.hi })), borderColor: css("--acc"), borderDash: [6, 5], borderWidth: 2.5, pointRadius: 0, fill: false, order: -1 },
+      { label: "fc", data: fc.map((f) => ({ x: f.x, y: +f.m.toFixed(2), lo: f.lo, hi: f.hi })), borderColor: acc, borderDash: [5, 4], borderWidth: 2, pointRadius: 0, fill: false, order: -1 },
     ],
   } as unknown as ChartData<"line">;
   const options: ChartOptions<"line"> = {
     responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
     scales: {
       x: xScale(nowH, tl),
-      y: { min: 0, max: ymax, ticks: { color: css("--mut"), maxTicksLimit: 6, callback: (v) => v + "%" }, grid: { color: css("--line") }, border: { display: false } },
+      y: { min: 0, max: ymax, ticks: { color: css("--mut"), font: { size: 11, family: FONT }, maxTicksLimit: 6, callback: (v) => v + "%" }, grid: { color: css("--grid") }, border: { display: false } },
     },
     plugins: {
       legend: { display: false },
       zone: { t0, thr: thr * 100, label: "таамаг", now: replay ? "Тэр үед" : "Одоо", truth },
       tooltip: {
+        ...tip(),
         filter: (c) => c.datasetIndex === 0 || (c.datasetIndex === 4 && c.dataIndex > 0),
         callbacks: {
           title: (c: TooltipItem<"line">[]) => tl(Math.round(c[0].parsed.x ?? 0)),
@@ -196,22 +222,22 @@ export function NewsChart({ scores, t0, nowH, replay, truth, due, ward }: Common
   const data = {
     datasets: [{
       label: "news2", data: scores.map((x) => ({ x: x.hour, y: x.news2 })), backgroundColor: scores.map((x) => col[x.level]),
-      borderRadius: 4, barThickness: "flex", maxBarThickness: 30, minBarLength: 3,
+      borderRadius: 3, barThickness: "flex", maxBarThickness: 22, minBarLength: 3,
     }],
   } as unknown as ChartData<"bar">;
   const options: ChartOptions<"bar"> = {
     responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
     scales: {
       x: { ...xScale(nowH, tl), offset: false },
-      y: { min: 0, max: ymax, ticks: { color: css("--mut"), stepSize: 2 }, grid: { color: css("--line") }, border: { display: false } },
+      y: { min: 0, max: ymax, ticks: { color: css("--mut"), font: { size: 11, family: FONT }, stepSize: 2 }, grid: { color: css("--grid") }, border: { display: false } },
     },
     plugins: {
       legend: { display: false },
       zone: {
         t0, due, now: replay ? "Тэр үед" : "Одоо", truth,
-        label: replay ? "" : ward ? "дараагийн хэмжилт хүлээгдэж байна" : "мониторын дараагийн утга",
+        label: replay ? "" : ward ? "дараагийн хэмжилт" : "ирэх 6 цаг",
       },
-      tooltip: { callbacks: { title: (c) => tl(Math.round(c[0].parsed.x ?? 0)), label: (c) => `NEWS2 ${c.parsed.y}` } },
+      tooltip: { ...tip(), callbacks: { title: (c) => tl(Math.round(c[0].parsed.x ?? 0)), label: (c) => `NEWS2 ${c.parsed.y}` } },
     },
   };
   return <Chart type="bar" data={data} options={options} plugins={PLUGINS} role="img" aria-label="NEWS2 оноо" />;
