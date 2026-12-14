@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { fmt, pct, sortBeds } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import type { PatientRow, PatientsResp } from "@/lib/types";
 import { useDash } from "@/state";
 
@@ -48,7 +49,7 @@ const DEVICES: [string, string][] = [
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="col-span-full m-0 grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-x-3 gap-y-2.5 border-0 border-t border-line p-0 pt-3">
-      <legend className="cap float-left col-span-full mb-0.5 w-full">{title}</legend>
+      <legend className="cap float-left col-span-full mb-0.5 w-full">{t(title)}</legend>
       {children}
     </fieldset>
   );
@@ -88,7 +89,7 @@ export function EntryDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   const autoMap = vals.SBP !== "" && vals.DBP !== "" ? Math.round((+vals.SBP + 2 * +vals.DBP) / 3) : null;
   const num = ([k, l, min, max, step]: Field) => (
     <Label key={k}>
-      {l}
+      {t(l)}
       <Input
         type="number" inputMode="decimal" min={min} max={max} step={step ?? "any"} value={vals[k]}
         placeholder={k === "MAP" && autoMap != null ? String(autoMap) : undefined}
@@ -105,32 +106,32 @@ export function EntryDialog({ open, onOpenChange }: { open: boolean; onOpenChang
     if (values.MAP == null && autoMap != null) values.MAP = autoMap;
     if (values.FiO2 != null) values.FiO2 = values.FiO2 / 100; // stored as a fraction, like PhysioNet
     const txt = note.trim();
-    if (!Object.keys(values).length && !txt && !avpu && !dev) return void toast("Утга эсвэл тэмдэглэл оруулна уу");
+    if (!Object.keys(values).length && !txt && !avpu && !dev) return void toast(t("Утга эсвэл тэмдэглэл оруулна уу"));
     setBusy(true);
     const body = { pid, values, supp_o2: null, avpu: avpu || null, o2_device: dev || null, note: txt || null, source: "nurse" as const };
     const ok = await api.observe(body).catch(() => false);
     setBusy(false);
-    if (!ok) return void toast("Хадгалж чадсангүй");
+    if (!ok) return void toast(t("Хадгалж чадсангүй"));
     change(false);
     reset();
     select(body.pid);
     await refresh();
     const p = qc.getQueryData<PatientsResp>(["patients"])?.patients.find((x) => x.pid === body.pid);
-    if (!Object.keys(values).length && !avpu && !dev) return void toast("Тэмдэглэл хадгаллаа");
-    toast(`Хадгаллаа. NEWS2 = ${p?.score?.news2 ?? "-"}, эрсдэл ${pct(p?.score?.risk)}`);
+    if (!Object.keys(values).length && !avpu && !dev) return void toast(t("Тэмдэглэл хадгаллаа"));
+    toast(t("Хадгаллаа. NEWS2 = {a}, эрсдэл {b}", { a: p?.score?.news2 ?? "-", b: pct(p?.score?.risk) }));
   }
 
   return (
     <Dialog open={open} onOpenChange={change}>
       <DialogContent className="w-[min(720px,96vw)]">
         <form onSubmit={submit}>
-          <DialogTitle>Амин үзүүлэлт оруулах</DialogTitle>
+          <DialogTitle>{t("Амин үзүүлэлт оруулах")}</DialogTitle>
           <DialogDescription>{fmt(clock)}</DialogDescription>
           <div className="mt-3 grid gap-y-3">
             <Label>
-              Өвчтөн
+              {t("Өвчтөн")}
               <NativeSelect required value={pid} onChange={(e) => setPid(e.target.value)}>
-                {opts.map((p) => <option key={p.pid} value={p.pid}>{p.bed} · {p.pid} ({p.mode === "ward" ? "тасаг" : "ЭМТ"})</option>)}
+                {opts.map((p) => <option key={p.pid} value={p.pid}>{p.bed} · {p.pid} ({p.mode === "ward" ? t("тасаг") : t("ЭМТ")})</option>)}
               </NativeSelect>
             </Label>
             <Group title="Амин үзүүлэлт">{VITALS.map(num)}</Group>
@@ -140,37 +141,37 @@ export function EntryDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                 AVPU
                 <NativeSelect value={avpu} onChange={(e) => setAvpu(e.target.value)}>
                   <option value="">—</option>
-                  <option value="A">Ухаантай (A)</option>
-                  <option value="C">Шинээр төөрөгдсөн (C)</option>
-                  <option value="V">Дуудлагад хариулна (V)</option>
-                  <option value="P">Өвдөлтөд хариулна (P)</option>
-                  <option value="U">Хариу урвалгүй (U)</option>
+                  <option value="A">{t("Ухаантай (A)")}</option>
+                  <option value="C">{t("Шинээр төөрөгдсөн (C)")}</option>
+                  <option value="V">{t("Дуудлагад хариулна (V)")}</option>
+                  <option value="P">{t("Өвдөлтөд хариулна (P)")}</option>
+                  <option value="U">{t("Хариу урвалгүй (U)")}</option>
                 </NativeSelect>
               </Label>
             </Group>
             <Group title="Амьсгалын дэмжлэг">
               <Label className="col-span-2 max-[420px]:col-span-1">
-                Төрөл
+                {t("Төрөл")}
                 <NativeSelect value={dev} onChange={(e) => setDev(e.target.value)}>
                   <option value="">—</option>
-                  {DEVICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  {DEVICES.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
                 </NativeSelect>
               </Label>
               {RESP.map(num)}
             </Group>
             <Group title="Шингэн">{FLUID.map(num)}</Group>
             <Label className="border-t border-line pt-3">
-              <span className="cap">Тэмдэглэл</span>
+              <span className="cap">{t("Тэмдэглэл")}</span>
               <textarea
                 rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)}
-                placeholder="Эмчилгээ, сувилгаанд гарсан онцлог байдал"
+                placeholder={t("Эмчилгээ, сувилгаанд гарсан онцлог байдал")}
                 className="w-full resize-y rounded-lg border border-line bg-bg px-2.5 py-2 text-base text-ink placeholder:text-mut focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc"
               />
             </Label>
           </div>
           <p className="m-0 mt-4 flex justify-end gap-2.5">
-            <DialogClose asChild><Button type="button">Болих</Button></DialogClose>
-            <Button type="submit" variant="default" disabled={busy}><Save />Хадгалах</Button>
+            <DialogClose asChild><Button type="button">{t("Болих")}</Button></DialogClose>
+            <Button type="submit" variant="default" disabled={busy}><Save />{t("Хадгалах")}</Button>
           </p>
         </form>
       </DialogContent>

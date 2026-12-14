@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
 import { fmt } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import type { PatientDetail } from "@/lib/types";
 import { useDash } from "@/state";
 
@@ -31,14 +32,22 @@ export function ReplayBar({ full }: { full: PatientDetail | undefined }) {
   const ok = !!rp && !!full?.scores.length && full.patient?.pid === rp.pid;
   const [lo, hi] = ok ? rpRange(full!) : [0, 0];
 
-  // play: one hour per tick; stops at the end
+  // play: a smooth playhead (fractional hour, ~30 frames/s) so the charts glide instead of jumping an hour at a time
   useEffect(() => {
     if (!rp?.playing) return;
-    const t = setInterval(() => {
-      setRp((r) => (!r ? r : r.h >= hi ? { ...r, playing: false } : { ...r, h: Math.min(hi, r.h + 1) }));
-    }, 1000 / rp.speed);
-    return () => clearInterval(t);
-  }, [rp?.playing, rp?.speed, hi, setRp]);
+    let raf = 0;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = now - last;
+      if (dt >= 33) {
+        last = now; // a hidden tab pauses frames: cap the step so it never leaps hours on return
+        setRp((r) => (!r || !r.playing ? r : r.h >= hi ? { ...r, h: hi, playing: false } : { ...r, h: Math.min(hi, r.h + (Math.min(dt, 100) / 1000) * r.speed) }));
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [rp?.playing, hi, setRp]);
 
   if (!ok || !rp) return null;
   const t0 = new Date(full!.first_ts).getTime();
@@ -48,30 +57,30 @@ export function ReplayBar({ full }: { full: PatientDetail | undefined }) {
   return (
     <Card className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2.5 border-warn/50 bg-warnbg px-4 py-3">
       <div className="flex items-center gap-2 font-semibold">
-        <History className="text-warn" />Түүх <b className="num font-display text-lg">{at(rp.h)}</b>
-        <span className="src font-normal">{rp.h - lo} / {hi - lo} цаг</span>
+        <History className="text-warn" />{t("Түүх")} <b className="num font-display text-lg">{at(rp.h)}</b>
+        <span className="src font-normal">{t("{a} / {b} цаг", { a: Math.floor(rp.h) - lo, b: hi - lo })}</span>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <Button size="sm" onClick={() => setRp((r) => r && (r.playing ? { ...r, playing: false } : { ...r, playing: true, h: r.h >= hi ? lo : r.h }))}>
-          {rp.playing ? <><Pause />Зогсоох</> : <><Play />Тоглуулах</>}
+          {rp.playing ? <><Pause />{t("Зогсоох")}</> : <><Play />{t("Тоглуулах")}</>}
         </Button>
         <select
-          aria-label="Хурд"
+          aria-label={t("Хурд")}
           className="min-h-[30px] rounded-lg border border-line bg-sf px-2 text-xs"
           value={rp.speed}
           onChange={(e) => setRp((r) => r && { ...r, speed: +e.target.value })}
         >
-          {[1, 2, 4].map((v) => <option key={v} value={v}>{v} ц/сек</option>)}
+          {[1, 2, 4].map((v) => <option key={v} value={v}>{t("{n} ц/сек", { n: v })}</option>)}
         </select>
-        <Button size="sm" variant="default" onClick={() => setRp(null)}><Radio />Шууд руу буцах</Button>
+        <Button size="sm" variant="default" onClick={() => setRp(null)}><Radio />{t("Шууд руу буцах")}</Button>
       </div>
       <Slider
         className="col-span-2"
-        aria-label="Түүхийн цаг"
+        aria-label={t("Түүхийн цаг")}
         min={lo}
         max={Math.max(hi, lo + 1)}
         step={1}
-        value={[rp.h]}
+        value={[Math.round(rp.h)]}
         onValueChange={([v]) => {
           setRp((r) => r && { ...r, playing: false });
           setH(v);

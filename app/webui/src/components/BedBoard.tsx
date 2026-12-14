@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { css } from "@/lib/css";
+import { t } from "@/lib/i18n";
 import { hm, LVL, pct, riskCls, sexTxt, sortBeds, status, toneText, unitOf } from "@/lib/format";
 import type { PatientRow, Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -12,11 +13,11 @@ import { RiskSpark } from "./Sparkline";
 import { STATUS, StatusPill } from "./Status";
 
 function Due({ p, clock }: { p: PatientRow; clock: string | null }) {
-  if (p.mode !== "ward") return <span className="inline-flex items-center gap-1"><Monitor />монитор</span>;
+  if (p.mode !== "ward") return <span className="inline-flex items-center gap-1"><Monitor />{t("монитор")}</span>;
   if (!p.next_due || !clock) return null;
   const late = (new Date(clock).getTime() - new Date(p.next_due).getTime()) / 60000;
   return late > 0
-    ? <span className="inline-flex items-center gap-1 font-semibold text-bad"><ClockAlert />{Math.round(late)} мин хоцорсон</span>
+    ? <span className="inline-flex items-center gap-1 font-semibold text-bad"><ClockAlert />{t("{n} мин хоцорсон", { n: Math.round(late) })}</span>
     : <span className="inline-flex items-center gap-1"><Clock />{hm(new Date(p.next_due))}</span>;
 }
 
@@ -33,7 +34,7 @@ function BedRow({ p }: { p: PatientRow }) {
       type="button"
       data-pid={p.pid}
       aria-pressed={on}
-      aria-label={`${p.bed} ${p.pid} · ${STATUS[st].text}`}
+      aria-label={`${p.bed} ${p.pid} · ${t(STATUS[st].text)}`}
       // select on pointerdown: a live refresh between press and release must not swallow the click
       onPointerDown={(e) => e.button === 0 && select(p.pid)}
       onClick={() => select(p.pid)}
@@ -45,12 +46,12 @@ function BedRow({ p }: { p: PatientRow }) {
       {st !== "ok" && <span className={cn("absolute inset-y-2 left-0 w-[3px] rounded-r", STATUS[st].bar)} aria-hidden="true" />}
       <span className="num text-[22px] leading-none tracking-tight">
         {(p.bed || "").replace(/\D/g, "") || "—"}
-        <small className="mt-1 block font-sans text-[10px] font-semibold tracking-[.06em] text-mut">{p.mode === "ward" ? "ТАСАГ" : "ЭМТ"}</small>
+        <small className="mt-1 block font-sans text-[10px] font-semibold tracking-[.06em] text-mut">{p.mode === "ward" ? t("ТАСАГ") : t("ЭМТ")}</small>
       </span>
       <span className="grid gap-0.5">
         <span className="truncate text-[13px] font-semibold">{p.pid}</span>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-mut [&_svg.lucide]:size-3.5">
-          {p.age != null && <span>{Math.round(p.age)} нас{p.gender != null ? " · " + sexTxt(p.gender) : ""}</span>}
+          {p.age != null && <span>{t("{n} нас", { n: Math.round(p.age) })}{p.gender != null ? " · " + sexTxt(p.gender) : ""}</span>}
           <Due p={p} clock={S.clock} />
           {p.open_alerts > 0 && <span className="inline-flex items-center gap-0.5 font-semibold text-bad"><TriangleAlert />{p.open_alerts}</span>}
         </span>
@@ -86,17 +87,17 @@ export function BedBoard({ onAdmit, error }: { onAdmit: () => void; error?: stri
     <Card className="self-start">
       <CardHeader>
         <BedDouble className="text-mut" />
-        <CardTitle>Орнууд</CardTitle>
+        <CardTitle>{t("Орнууд")}</CardTitle>
         <span className="text-xs tabular-nums text-mut">{all.length || ""}</span>
         {simStatus?.enabled && !cloud && (
-          <Button size="sm" className="ml-auto" onClick={onAdmit}><UserPlus />Хүлээн авах</Button>
+          <Button size="sm" className="ml-auto" onClick={onAdmit}><UserPlus />{t("Хүлээн авах")}</Button>
         )}
       </CardHeader>
       <div className="grid gap-2.5 p-3">
         <Tabs value={tab} onValueChange={(v) => chooseTab(v as Unit)}>
           <TabsList>
-            <TabsTrigger value="icu"><Monitor />ЭМТ{count("icu")}</TabsTrigger>
-            <TabsTrigger value="ward"><ClipboardPen />Тасаг{count("ward")}</TabsTrigger>
+            <TabsTrigger value="icu"><Monitor />{t("ЭМТ")}{count("icu")}</TabsTrigger>
+            <TabsTrigger value="ward"><ClipboardPen />{t("Тасаг")}{count("ward")}</TabsTrigger>
           </TabsList>
         </Tabs>
         {ps.length > 0 && (
@@ -107,13 +108,13 @@ export function BedBoard({ onAdmit, error }: { onAdmit: () => void; error?: stri
       </div>
       <div className="grid gap-0.5 px-1.5 pb-1.5">
         {error ? (
-          <Empty>Үүлтэй холбогдсонгүй: {error}</Empty>
+          <Empty>{t("Үүлтэй холбогдсонгүй")}: {error}</Empty>
         ) : !loaded ? (
-          <Empty>Ачаалж байна…</Empty>
+          <Empty>{t("Ачаалж байна…")}</Empty>
         ) : ps.length ? (
           ps.map((p) => <BedRow key={p.pid} p={p} />)
         ) : (
-          <Empty>{tab === "icu" ? "ЭМТ-д" : "Тасагт"} өвчтөн алга</Empty>
+          <Empty>{tab === "icu" ? t("ЭМТ-д өвчтөн алга") : t("Тасагт өвчтөн алга")}</Empty>
         )}
       </div>
     </Card>

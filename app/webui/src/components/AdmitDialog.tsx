@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { sim } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import type { Unit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useDash } from "@/state";
@@ -63,11 +64,11 @@ export function AdmitDialog({ open, onOpenChange }: { open: boolean; onOpenChang
     setBusy(pid);
     const out = await sim.admit(pid, unit).catch(() => ({ ok: false, bed: undefined, detail: undefined }));
     if (!out.ok) {
-      toast(out.detail || "Хүлээн авч чадсангүй");
+      toast(out.detail || t("Хүлээн авч чадсангүй"));
       setBusy(null);
       return;
     }
-    toast(`${pid} → ${out.bed} (${UN[unit]})`);
+    toast(`${pid} → ${out.bed} (${t(UN[unit])})`);
     setPending(pid);
     await qc.invalidateQueries({ queryKey: ["sim"] });
     await qc.invalidateQueries({ queryKey: ["catalog"] });
@@ -93,13 +94,13 @@ export function AdmitDialog({ open, onOpenChange }: { open: boolean; onOpenChang
       <DialogContent className="w-[min(1120px,96vw)]">
         <div className="flex items-start gap-2.5">
           <div className="flex-1">
-            <DialogTitle>Өвчтөн хүлээн авах</DialogTitle>
-            <DialogDescription>Симулятор · PhysioNet 2019, B эмнэлэг</DialogDescription>
+            <DialogTitle>{t("Өвчтөн хүлээн авах")}</DialogTitle>
+            <DialogDescription>{t("Симулятор · PhysioNet 2019, B эмнэлэг")}</DialogDescription>
           </div>
-          <DialogClose asChild><Button size="sm"><X />Хаах</Button></DialogClose>
+          <DialogClose asChild><Button size="sm"><X />{t("Хаах")}</Button></DialogClose>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[13px] text-mut">
-          Хаана:
+          {t("Хаана:")}
           {(Object.keys(UN) as Unit[]).map((k) => {
             const free = (units[k]?.beds || 0) - (units[k]?.used || 0);
             return (
@@ -113,30 +114,30 @@ export function AdmitDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                   unit === k && "border-acc bg-accbg text-ink",
                 )}
               >
-                {k === "icu" ? <Monitor /> : <ClipboardPen />}{UN[k]} <span className="rounded-full bg-sf px-1.5 py-px text-[11px] tabular-nums text-mut">сул {free}/{units[k]?.beds || 0}</span>
+                {k === "icu" ? <Monitor /> : <ClipboardPen />}{t(UN[k])} <span className="rounded-full bg-sf px-1.5 py-px text-[11px] tabular-nums text-mut">{t("сул {a}/{b}", { a: free, b: units[k]?.beds || 0 })}</span>
               </button>
             );
           })}
         </div>
         <div className="my-3 grid grid-cols-[repeat(auto-fit,minmax(118px,1fr))] gap-2">
           <label className={fl}>ID<Input className={fi} placeholder="p1000…" autoComplete="off" value={f.q} onChange={set("q")} /></label>
-          <label className={fl}>Хүйс
-            <NativeSelect className={fi} value={f.sex} onChange={set("sex")}><option value="">бүгд</option><option value="эр">эр</option><option value="эм">эм</option></NativeSelect>
+          <label className={fl}>{t("Хүйс")}
+            <NativeSelect className={fi} value={f.sex} onChange={set("sex")}><option value="">{t("бүгд")}</option><option value="эр">{t("эр")}</option><option value="эм">{t("эм")}</option></NativeSelect>
           </label>
-          <label className={fl}>Нас (доод)<Input className={fi} type="number" min={0} max={120} value={f.age_min} onChange={set("age_min")} /></label>
-          <label className={fl}>Нас (дээд)<Input className={fi} type="number" min={0} max={120} value={f.age_max} onChange={set("age_max")} /></label>
-          <label className={fl}>Бичлэг ≥ цаг<Input className={fi} type="number" min={1} value={f.h_min} onChange={set("h_min")} /></label>
-          <label className={fl}>Бичлэг ≤ цаг<Input className={fi} type="number" min={1} value={f.h_max} onChange={set("h_max")} /></label>
-          <label className={fl}>Сепсис болсон (демо)
-            <NativeSelect className={fi} value={f.septic} onChange={set("septic")}><option value="">бүгд</option><option value="1">тийм</option><option value="0">үгүй</option></NativeSelect>
+          <label className={fl}>{t("Нас (доод)")}<Input className={fi} type="number" min={0} max={120} value={f.age_min} onChange={set("age_min")} /></label>
+          <label className={fl}>{t("Нас (дээд)")}<Input className={fi} type="number" min={0} max={120} value={f.age_max} onChange={set("age_max")} /></label>
+          <label className={fl}>{t("Бичлэг ≥ цаг")}<Input className={fi} type="number" min={1} value={f.h_min} onChange={set("h_min")} /></label>
+          <label className={fl}>{t("Бичлэг ≤ цаг")}<Input className={fi} type="number" min={1} value={f.h_max} onChange={set("h_max")} /></label>
+          <label className={fl}>{t("Сепсис болсон (демо)")}
+            <NativeSelect className={fi} value={f.septic} onChange={set("septic")}><option value="">{t("бүгд")}</option><option value="1">{t("тийм")}</option><option value="0">{t("үгүй")}</option></NativeSelect>
           </label>
         </div>
         <div className="max-h-[52vh] overflow-auto rounded-[10px] border border-line">
           <Table>
             <TableHeader>
               <TableRow>
-                {th("pid", "ID")}{th("age", "Нас", true)}{th("sex", "Хүйс")}{th("hours", "Бичлэгийн урт", true)}{th("septic", "Сепсис (демо)")}
-                <TableHead>Төлөв</TableHead><TableHead />
+                {th("pid", "ID")}{th("age", t("Нас"), true)}{th("sex", t("Хүйс"))}{th("hours", t("Бичлэгийн урт"), true)}{th("septic", t("Сепсис (демо)"))}
+                <TableHead>{t("Төлөв")}</TableHead><TableHead />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -144,27 +145,27 @@ export function AdmitDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                 <TableRow key={x.pid}>
                   <TableCell className="num">{x.pid}</TableCell>
                   <TableCell className="num text-right">{x.age}</TableCell>
-                  <TableCell>{x.sex}</TableCell>
-                  <TableCell className="num text-right">{x.hours} ц</TableCell>
-                  <TableCell>{x.septic ? <Badge variant="bad" className="font-medium">тийм</Badge> : <Badge className="font-medium">үгүй</Badge>}</TableCell>
-                  <TableCell className="src">{ST[x.state || ""] || ""}</TableCell>
+                  <TableCell>{t(x.sex)}</TableCell>
+                  <TableCell className="num text-right">{t("{n} ц", { n: x.hours })}</TableCell>
+                  <TableCell>{x.septic ? <Badge variant="bad" className="font-medium">{t("тийм")}</Badge> : <Badge className="font-medium">{t("үгүй")}</Badge>}</TableCell>
+                  <TableCell className="src">{t(ST[x.state || ""] || "")}</TableCell>
                   <TableCell className="text-right">
                     <Button size="sm" variant="default" disabled={!!x.state || full || busy === x.pid} onClick={() => admit(x.pid)}>
-                      <UserPlus />{UN[unit]}-д авах
+                      <UserPlus />{t("{u}-д авах", { u: t(UN[unit]) })}
                     </Button>
                   </TableCell>
                 </TableRow>
               )) : (
-                <TableRow><TableCell colSpan={7} className="py-7 text-center text-mut">{r ? "Тохирох бичлэг алга" : ""}</TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className="py-7 text-center text-mut">{r ? t("Тохирох бичлэг алга") : ""}</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
         </div>
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-mut">
-          <span>{r ? `${a.toLocaleString()}–${b.toLocaleString()} / нийт ${r.total.toLocaleString()} өвчтөн${full ? ` · ${UN[unit]}-д сул ор алга` : ""}` : ""}</span>
+          <span>{r ? t("{a}–{b} / нийт {n} өвчтөн", { a: a.toLocaleString(), b: b.toLocaleString(), n: r.total.toLocaleString() }) + (full ? " · " + t("{u}-д сул ор алга", { u: t(UN[unit]) }) : "") : ""}</span>
           <span className="flex gap-1.5">
-            <Button size="sm" disabled={!r || r.page <= 0} onClick={() => setPage((p) => p - 1)}><ChevronLeft />Өмнөх</Button>
-            <Button size="sm" disabled={!r || b >= r.total} onClick={() => setPage((p) => p + 1)}>Дараах<ChevronRight /></Button>
+            <Button size="sm" disabled={!r || r.page <= 0} onClick={() => setPage((p) => p - 1)}><ChevronLeft />{t("Өмнөх")}</Button>
+            <Button size="sm" disabled={!r || b >= r.total} onClick={() => setPage((p) => p + 1)}>{t("Дараах")}<ChevronRight /></Button>
           </span>
         </div>
       </DialogContent>

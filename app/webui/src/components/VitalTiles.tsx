@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { css } from "@/lib/css";
+import { t } from "@/lib/i18n";
 import type { PatientDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { VitalSpark } from "./Sparkline";
@@ -53,16 +54,16 @@ export function VitalTiles({ D, maxH, ward, parts }: { D: PatientDetail; maxH: n
           return (
             <div key={k} className={cn("grid gap-1.5 rounded-xl border border-line bg-sf px-4 py-3.5 shadow-[0_1px_2px_rgb(16_24_40/0.04)]", sc != null && sc >= 3 && "border-bad/60 bg-badbg")}>
               <div className="flex items-center gap-1.5 text-[13px] font-semibold [&_svg.lucide]:size-4" style={{ color: `var(${col})` }}>
-                <Icon />{name}<span className="flex-1" />
+                <Icon />{t(name)}<span className="flex-1" />
                 {sc != null && (
-                  <Badge variant={sc >= 3 ? "bad" : sc >= 1 ? "warn" : "ok"} title="NEWS2 дэд оноо">
+                  <Badge variant={sc >= 3 ? "bad" : sc >= 1 ? "warn" : "ok"} title={t("NEWS2 дэд оноо")}>
                     {sc >= 3 && <TriangleAlert />}NEWS {sc > 0 ? "+" + sc : "0"}
                   </Badge>
                 )}
               </div>
               <div className="flex flex-wrap items-baseline gap-1.5">
                 <span className="num text-[34px] leading-none tracking-tight" style={{ color: `var(${col})` }}>{val ?? "–"}</span>
-                <span className="text-[13px] text-mut">{val != null ? unit : "хэмжээгүй"}</span>
+                <span className="text-[13px] text-mut">{val != null ? t(unit) : t("хэмжээгүй")}</span>
                 {dv != null && Math.abs(dv) >= 0.05 && (
                   <span className="ml-auto inline-flex items-center gap-0.5 text-xs tabular-nums text-mut [&_svg.lucide]:size-3.5">
                     {dv > 0 ? <ArrowUpRight /> : <ArrowDownRight />}
@@ -72,9 +73,9 @@ export function VitalTiles({ D, maxH, ward, parts }: { D: PatientDetail; maxH: n
               </div>
               <VitalSpark src={src} hours={H} band={band} color={css(col)} />
               <div className="flex justify-between gap-2 text-[11px] text-mut">
-                <span>{norm}</span>
+                <span>{t(norm)}</span>
                 <span className={cn("inline-flex items-center gap-1 [&_svg.lucide]:size-3.5", late && "font-semibold text-bad")}>
-                  {ago == null ? "" : late ? <><ClockAlert />{ago} ц хоцорсон</> : ago === 0 ? "энэ цагт" : ago + " ц өмнө"}
+                  {ago == null ? "" : late ? <><ClockAlert />{t("{n} ц хоцорсон", { n: ago })}</> : ago === 0 ? t("энэ цагт") : t("{n} ц өмнө", { n: ago })}
                 </span>
               </div>
             </div>
@@ -83,10 +84,10 @@ export function VitalTiles({ D, maxH, ward, parts }: { D: PatientDetail; maxH: n
       </section>
       <div className="-mt-1 flex flex-wrap gap-2">
         <span className="inline-flex items-center gap-1 rounded-md bg-sf px-2 py-1 text-xs text-mut ring-1 ring-line ring-inset [&_svg.lucide]:size-3.5">
-          <Brain />Ухаан: {avpu == null ? "оруулаагүй" : avpu === 0 ? "ухаантай (A)" : "өөрчлөгдсөн"}
+          <Brain />{t("Ухаан")}: {avpu == null ? t("оруулаагүй") : avpu === 0 ? t("ухаантай (A)") : t("өөрчлөгдсөн")}
         </span>
         <span className="inline-flex items-center gap-1 rounded-md bg-sf px-2 py-1 text-xs text-mut ring-1 ring-line ring-inset [&_svg.lucide]:size-3.5">
-          <Wind />Нэмэлт O2: {o2 == null ? "оруулаагүй" : o2 ? "авч байна (+2)" : "үгүй"}
+          <Wind />{t("Нэмэлт O2")}: {o2 == null ? t("оруулаагүй") : o2 ? t("авч байна (+2)") : t("үгүй")}
         </span>
       </div>
     </>

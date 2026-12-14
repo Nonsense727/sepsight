@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SectionHead } from "@/components/ui/card";
 import { isbar } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import type { Isbar } from "@/lib/types";
 import { useDash } from "@/state";
 
@@ -19,7 +20,7 @@ export const ISBAR_ROWS: [keyof Isbar, string, string][] = [
 
 export const isbarSource = (r: Isbar) => {
   const llm = !!r.source && r.source !== "template";
-  return `${r.shift || ""}${llm ? "" : " · загвар текст"}`;
+  return `${r.shift || ""}${llm ? "" : " · " + t("загвар текст")}`;
 };
 
 export function IsbarBody({ r }: { r: Isbar }) {
@@ -30,7 +31,7 @@ export function IsbarBody({ r }: { r: Isbar }) {
           <div key={k} className="contents">
             <dt className="grid size-7 place-items-center rounded-md bg-accbg font-display text-[13px] font-bold text-acc">{l}</dt>
             <dd className="m-0 text-[13px] leading-normal">
-              <small className="cap block">{name}</small>
+              <small className="cap block">{t(name)}</small>
               {String(r[k] ?? "")}
             </dd>
           </div>
@@ -51,17 +52,17 @@ export function IsbarCard({ pid }: { pid: string }) {
     setBusy(true);
     const out = await isbar.make(pid).catch(() => null);
     if (out) qc.setQueryData(["isbar", pid], out);
-    else toast("Тайлан гаргаж чадсангүй");
+    else toast(t("Тайлан гаргаж чадсангүй"));
     setBusy(false);
   }
   return (
     <>
-      <SectionHead icon={<ClipboardList />} title="Ээлжийн тайлан" meta={S.isbar_auto === false ? "ISBAR" : "ISBAR · 08:00, 20:00"}>
+      <SectionHead icon={<ClipboardList />} title={t("Ээлжийн тайлан")} meta={S.isbar_auto === false ? "ISBAR" : "ISBAR · 08:00, 20:00"}>
         <Button size="sm" disabled={busy} onClick={make}>
-          {busy ? <><Loader className="animate-spin" />Бэлдэж байна…</> : <><FilePlus />{r ? "Шинэчлэх" : "ISBAR гаргах"}</>}
+          {busy ? <><Loader className="animate-spin" />{t("Бэлдэж байна…")}</> : <><FilePlus />{r ? t("Шинэчлэх") : t("ISBAR гаргах")}</>}
         </Button>
       </SectionHead>
-      {r ? <IsbarBody r={r} /> : <div className="src">Тайлан алга</div>}
+      {r ? <IsbarBody r={r} /> : <div className="src">{t("Тайлан алга")}</div>}
     </>
   );
 }

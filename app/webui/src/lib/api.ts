@@ -1,6 +1,7 @@
 // Data access. LOCAL talks to the edge gateway (/api/*, SSE /api/events); cloud mode reads the
 // Supabase copy with the public anon key (read-only by RLS) and listens to Supabase Realtime.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { t } from "./i18n";
 import type {
   Alert, Catalog, Explanation, HandoverRow, Isbar, Observation, PatientDetail, PatientsResp, SimStatus,
 } from "./types";
@@ -42,7 +43,7 @@ export const LOCAL: Api = {
   ack: (id) => post(`/api/alerts/${id}/ack`),
   explain: async (pid) => {
     const r = await fetch(`/api/patients/${enc(pid)}/explain`);
-    return r.ok ? r.json() : { error: "Тайлбар гаргаж чадсангүй" };
+    return r.ok ? r.json() : { error: t("Тайлбар гаргаж чадсангүй") };
   },
   cachedExplain: async (pid) => {
     const r = await fetch(`/api/patients/${enc(pid)}/explain?cached_only=true`);
@@ -151,7 +152,7 @@ export function cloudApi(sb: SupabaseClient): Api {
       const r = await q<Row[]>(sb.from("explanations").select("payload,hour").eq("pid", pid).order("hour", { ascending: false }).limit(1));
       return r.length
         ? { ...r[0].payload, hour: r[0].hour, cached: true }
-        : { error: "Тайлбар алга (edge дээр гаргана)" };
+        : { error: t("Тайлбар алга (edge дээр гаргана)") };
     },
     subscribe(onChange, onStatus) {
       const ch = sb
@@ -177,7 +178,7 @@ const loadScript = (src: string) =>
 export async function initCloud(): Promise<Api> {
   await loadScript("cloud-config.js");
   const c = (window as unknown as { SEPSIGHT_CLOUD?: { url?: string; anonKey?: string } }).SEPSIGHT_CLOUD || {};
-  if (!c.url || !c.anonKey) throw new Error("Supabase тохиргоо алга");
+  if (!c.url || !c.anonKey) throw new Error(t("Supabase тохиргоо алга"));
   const { createClient } = await import("@supabase/supabase-js");
   return cloudApi(createClient(c.url, c.anonKey));
 }

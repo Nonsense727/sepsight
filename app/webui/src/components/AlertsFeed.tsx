@@ -4,6 +4,7 @@ import { Activity, Bell, BellOff, BellRing, Check, ClockAlert, Gauge } from "luc
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { fmt } from "@/lib/format";
+import { t, alertText } from "@/lib/i18n";
 import type { Alert } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useDash } from "@/state";
@@ -22,10 +23,10 @@ export function AlertItem({ a, meta, children }: { a: Alert; meta?: React.ReactN
       <span className={cn("mt-px grid size-6 place-items-center rounded-md [&_svg.lucide]:size-3.5", tone)}><Icon /></span>
       <div className="grid gap-0.5">
         <div className="flex items-baseline gap-2">
-          <span className="text-[13px] font-semibold">{name}</span>
+          <span className="text-[13px] font-semibold">{t(name)}</span>
           <span className="ml-auto shrink-0 text-[11px] tabular-nums text-mut">{fmt(a.ts)}</span>
         </div>
-        <div className="text-[13px] leading-snug text-ink/85">{a.message}</div>
+        <div className="text-[13px] leading-snug text-ink/85">{alertText(a.message)}</div>
         {(meta || children) && <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-mut">{meta}{children}</div>}
       </div>
     </div>
@@ -42,7 +43,7 @@ export function AlertsFeed() {
     <Card>
       <CardHeader>
         <BellRing className="text-mut" />
-        <CardTitle>Нээлттэй дохио</CardTitle>
+        <CardTitle>{t("Нээлттэй дохио")}</CardTitle>
         <span className={cn("ml-auto rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", al.length ? "bg-badbg text-bad" : "bg-sf2 text-mut")}>{al.length}</span>
       </CardHeader>
       <div className="max-h-[420px] overflow-auto">
@@ -62,12 +63,12 @@ export function AlertsFeed() {
           >
             {!cloud && (
               <Button size="sm" variant="ghost" className="ml-auto min-h-7 px-2 text-mut hover:text-ink" onClick={async () => { await api.ack(a.id); soon(); }}>
-                <Check />Танилцсан
+                <Check />{t("Танилцсан")}
               </Button>
             )}
           </AlertItem>
         )) : (
-          <Empty icon={<BellOff />}>Дохио алга</Empty>
+          <Empty icon={<BellOff />}>{t("Дохио алга")}</Empty>
         )}
       </div>
     </Card>

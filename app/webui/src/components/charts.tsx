@@ -8,6 +8,7 @@ import {
 import { Chart } from "react-chartjs-2";
 import { css } from "@/lib/css";
 import { hm } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import type { Forecast, Level, Score } from "@/lib/types";
 
 ChartJS.register(LineController, BarController, ScatterController, LineElement, PointElement, BarElement, LinearScale, Filler, Tooltip);
@@ -68,7 +69,7 @@ const ZONE: Plugin<"line" | "bar", ZoneOpts> = {
       ctx.fillStyle = css("--bad");
       ctx.textAlign = "right";
       ctx.textBaseline = "bottom";
-      ctx.fillText(`босго ${o.thr.toFixed(1)}%`, a.right - 4, ty - 4);
+      ctx.fillText(t("босго {x}%", { x: o.thr.toFixed(1) }), a.right - 4, ty - 4);
     }
     if (o.truth != null && o.truth >= x.min && o.truth <= x.max) {
       const tx = x.getPixelForValue(o.truth);
@@ -81,7 +82,7 @@ const ZONE: Plugin<"line" | "bar", ZoneOpts> = {
       ctx.lineTo(tx, a.bottom);
       ctx.stroke();
       const right = tx > a.right - 110;
-      pill(ctx, "Сепсис (бодит)", right ? tx - 4 : tx + 4, a.bottom - 24, bad, right ? "right" : "left");
+      pill(ctx, t("Сепсис (бодит)"), right ? tx - 4 : tx + 4, a.bottom - 24, bad, right ? "right" : "left");
     }
     ctx.restore();
   },
@@ -124,7 +125,7 @@ const ZONE: Plugin<"line" | "bar", ZoneOpts> = {
     ctx.font = `600 11px ${FONT}`;
     ctx.textAlign = "right";
     ctx.textBaseline = "top";
-    ctx.fillText((o.now || "Одоо") + " " + hm(new Date(o.t0 + now * 3600e3)), n - 6, a.top + 6);
+    ctx.fillText((o.now || t("Одоо")) + " " + hm(new Date(o.t0 + now * 3600e3)), n - 6, a.top + 6);
     ctx.restore();
   },
 };
@@ -195,7 +196,7 @@ export function RiskChart({ scores, t0, nowH, replay, truth, mlHours, thr, fc }:
     },
     plugins: {
       legend: { display: false },
-      zone: { t0, thr: thr * 100, label: "таамаг", now: replay ? "Тэр үед" : "Одоо", truth },
+      zone: { t0, thr: thr * 100, label: t("таамаг"), now: replay ? t("Тэр үед") : t("Одоо"), truth },
       tooltip: {
         ...tip(),
         filter: (c) => c.datasetIndex === 0 || (c.datasetIndex === 4 && c.dataIndex > 0),
@@ -204,14 +205,14 @@ export function RiskChart({ scores, t0, nowH, replay, truth, mlHours, thr, fc }:
           label: (c) => {
             const raw = c.raw as { lo: number; hi: number };
             return c.datasetIndex === 4
-              ? `Таамаг ${(c.parsed.y ?? 0).toFixed(1)}% (80%: ${raw.lo.toFixed(1)}–${raw.hi.toFixed(1)}%)`
-              : `Эрсдэл ${(c.parsed.y ?? 0).toFixed(1)}%`;
+              ? t("Таамаг {v}% (80%: {lo}–{hi}%)", { v: (c.parsed.y ?? 0).toFixed(1), lo: raw.lo.toFixed(1), hi: raw.hi.toFixed(1) })
+              : t("Эрсдэл {v}%", { v: (c.parsed.y ?? 0).toFixed(1) });
           },
         },
       },
     },
   };
-  return <Chart type="line" data={data} options={options} plugins={PLUGINS} role="img" aria-label="Эрсдэлийн чиг (ML)" />;
+  return <Chart type="line" data={data} options={options} plugins={PLUGINS} role="img" aria-label={t("Эрсдэлийн чиг (ML)")} />;
 }
 
 export function NewsChart({ scores, t0, nowH, replay, truth, due, ward }: Common & { due: number | null; ward: boolean }) {
@@ -234,11 +235,11 @@ export function NewsChart({ scores, t0, nowH, replay, truth, due, ward }: Common
     plugins: {
       legend: { display: false },
       zone: {
-        t0, due, now: replay ? "Тэр үед" : "Одоо", truth,
-        label: replay ? "" : ward ? "дараагийн хэмжилт" : "ирэх 6 цаг",
+        t0, due, now: replay ? t("Тэр үед") : t("Одоо"), truth,
+        label: replay ? "" : ward ? t("дараагийн хэмжилт") : t("ирэх 6 цаг"),
       },
       tooltip: { ...tip(), callbacks: { title: (c) => tl(Math.round(c[0].parsed.x ?? 0)), label: (c) => `NEWS2 ${c.parsed.y}` } },
     },
   };
-  return <Chart type="bar" data={data} options={options} plugins={PLUGINS} role="img" aria-label="NEWS2 оноо" />;
+  return <Chart type="bar" data={data} options={options} plugins={PLUGINS} role="img" aria-label={t("NEWS2 оноо")} />;
 }
